@@ -1,0 +1,47 @@
+import json
+
+import pytest
+
+from cricket_media.video.production import package_opportunity, write_package_files
+
+
+def sample_row():
+    return {
+        "title": "Historical T20 innings: India scored 240 against Australia",
+        "category": "statistics",
+        "evidence_kind": "historical",
+        "evidence_note": "Historical Cricsheet archive only; not a world record.",
+        "entities_json": json.dumps(["India", "Australia"]),
+        "source_urls_json": json.dumps(["https://cricsheet.org/"]),
+    }
+
+
+def test_package_opportunity_keeps_historical_caveat_and_sources():
+    package = package_opportunity(sample_row())
+
+    assert "240" in package.narration
+    assert "live score nahi" in package.narration
+    assert "world record" in package.narration
+    assert package.source_urls == ("https://cricsheet.org/",)
+    assert len(package.cards) == 5
+
+
+def test_package_rejects_missing_or_non_https_sources():
+    row = sample_row()
+    row["source_urls_json"] = "[]"
+    with pytest.raises(ValueError, match="HTTPS source"):
+        package_opportunity(row)
+
+    row["source_urls_json"] = json.dumps(["http://example.com"])
+    with pytest.raises(ValueError, match="HTTPS source"):
+        package_opportunity(row)
+
+
+def test_write_package_files_creates_script_subtitles_and_sources(tmp_path):
+    package = package_opportunity(sample_row())
+    paths = write_package_files(package, tmp_path)
+
+    assert set(paths) == {"script", "subtitles", "sources"}
+    assert "Hinglish voiceover" in paths["script"].read_text(encoding="utf-8")
+    assert "-->" in paths["subtitles"].read_text(encoding="utf-8")
+    assert "https://cricsheet.org/" in paths["sources"].read_text(encoding="utf-8")
