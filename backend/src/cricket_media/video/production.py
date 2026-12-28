@@ -1,5 +1,7 @@
 import json
 import re
+import wave
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -105,12 +107,18 @@ def package_opportunity(row: Any) -> ShortPackage:
     return ShortPackage(title, narration, cards, source_urls, evidence_kind)
 
 
-def write_package_files(package: ShortPackage, output_dir: str | Path) -> dict[str, Path]:
+def write_package_files(
+    package: ShortPackage,
+    output_dir: str | Path,
+    *,
+    audio_duration_seconds: float | None = None,
+) -> dict[str, Path]:
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
     script_path = destination / "script.md"
     subtitle_path = destination / "subtitles.srt"
     sources_path = destination / "sources.txt"
+    metadata_path = destination / "metadata.json"
 
     script_lines = [
         f"# {package.title}",
@@ -130,13 +138,41 @@ def write_package_files(package: ShortPackage, output_dir: str | Path) -> dict[s
     if package.evidence_kind == "historical":
         script_lines.extend(["", "## Dataset attribution", "", CRICSHEET_ATTRIBUTION])
     script_path.write_text("\n".join(script_lines), encoding="utf-8")
-    subtitle_path.write_text(_to_srt(package.narration), encoding="utf-8")
+
+    subtitle_duration = audio_duration_seconds or max(1.0, len(package.narration.split()) / 2.5)
+    subtitle_path.write_text(_to_srt(package.narration, subtitle_duration), encoding="utf-8")
     source_lines = list(package.source_urls)
     if package.evidence_kind == "historical":
         source_lines.extend(["", CRICSHEET_ATTRIBUTION])
     sources_path.write_text("\n".join(source_lines) + "\n", encoding="utf-8")
-    return {"script": script_path, "subtitles": subtitle_path, "sources": sources_path}
 
+    description = (
+        f"{package.title}\n\n{package.narration}\n\n"
+        "Sources and evidence notes are included in the downloadable package. "
+        "Historical archive data is not live data and is not an all-time record claim. "
+        "Verify all claims and rights before publishing.\n\n"
+        + "\n".join(package.source_urls)
+    )
+    if package.evidence_kind == "historical":
+        description += "\n\n" + CRICSHEET_ATTRIBUTION
+    metadata = {
+        "title": package.title[:100],
+        "description": description[:5000],
+        "tags": ["cricket", "cricket stats", "cricket history", "cricket facts", "India cricket"],
+        "hashtags": ["#Cricket", "#CricketFacts", "#CricketShorts"],
+        "category_id": "17",
+        "privacy_status": "private",
+        "evidence_kind": package.evidence_kind,
+        "source_urls": list(package.source_urls),
+        "disclosure": "Historical archive data; not live score or verified all-time record.",
+    }
+    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {
+        "script": script_path,
+        "subtitles": subtitle_path,
+        "sources": sources_path,
+        "metadata": metadata_path,
+    }
 
 def produce_short(
     row: Any,
@@ -148,8 +184,10 @@ def produce_short(
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
     package = package_opportunity(row)
-    paths = write_package_files(package, destination)
     audio_path = synthesize_voiceover(package.narration, destination / "voiceover.wav", voice=voice)
+    with wave.open(str(audio_path), "rb") as audio_file:
+        audio_duration = audio_file.getnframes() / audio_file.getframerate()
+    paths = write_package_files(package, destination, audio_duration_seconds=audio_duration)
     thumbnail_path = render_thumbnail(package.cards[0], destination / "thumbnail.jpg")
     video_path = render_video(
         package.cards,
@@ -173,16 +211,27 @@ def produce_short(
         "thumbnail": thumbnail_path,
         "video": video_path,
     })
+    archive_path = destination / "review-package.zip"
+    with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for path in paths.values():
+            archive.write(path, arcname=path.name)
+    paths["review_package"] = archive_path
     return paths
 
 
-def _to_srt(text: str) -> str:
+def _to_srt(text: str, duration_seconds: float) -> str:
     words = text.split()
-    chunks = [" ".join(words[index:index + 8]) for index in range(0, len(words), 8)]
+    chunks = [" ".join(words[index:index + 5]) for index in range(0, len(words), 5)]
+    if not chunks:
+        return ""
+    weights = [max(1, len(chunk)) for chunk in chunks]
+    total_weight = sum(weights)
+    cursor = 0.0
     lines = []
-    for index, chunk in enumerate(chunks):
-        start = index * 3
-        end = start + 3
+    for index, (chunk, weight) in enumerate(zip(chunks, weights)):
+        start = cursor
+        cursor += duration_seconds * weight / total_weight
+        end = min(duration_seconds, cursor)
         lines.extend([
             str(index + 1),
             f"{_timestamp(start)} --> {_timestamp(end)}",
@@ -192,7 +241,9 @@ def _to_srt(text: str) -> str:
     return "\n".join(lines)
 
 
-def _timestamp(seconds: int) -> str:
-    hours, remainder = divmod(seconds, 3600)
-    minutes, whole_seconds = divmod(remainder, 60)
-    return f"{hours:02}:{minutes:02}:{whole_seconds:02},000"
+def _timestamp(seconds: float) -> str:
+    milliseconds = max(0, round(seconds * 1000))
+    hours, remainder = divmod(milliseconds, 3_600_000)
+    minutes, remainder = divmod(remainder, 60_000)
+    whole_seconds, millis = divmod(remainder, 1000)
+    return f"{hours:02}:{minutes:02}:{whole_seconds:02},{millis:03}"
