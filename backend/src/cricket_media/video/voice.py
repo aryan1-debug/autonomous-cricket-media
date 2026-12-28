@@ -26,6 +26,56 @@ def synthesize_voiceover(
         raise FileExistsError(f"Refusing to overwrite existing audio: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
 
+    edge_voice = os.environ.get("EDGE_TTS_VOICE", "").strip()
+    edge_required = os.environ.get("EDGE_TTS_REQUIRED", "").lower() in {"1", "true", "yes"}
+    edge_executable = shutil.which("edge-tts")
+    if edge_voice:
+        if edge_executable is None:
+            if edge_required:
+                raise RuntimeError("Edge neural Hindi voice is required but edge-tts is not installed.")
+        else:
+            temporary_mp3 = destination.with_name(destination.stem + ".edge.mp3")
+            temporary_mp3.unlink(missing_ok=True)
+            command = [
+                edge_executable,
+                f"--voice={edge_voice}",
+                "--rate=-8%",
+                "--pitch=-2Hz",
+                "--text",
+                cleaned,
+                "--write-media",
+                str(temporary_mp3),
+            ]
+            result = subprocess.run(command, capture_output=True, text=True, timeout=180, check=False)
+            if result.returncode == 0 and temporary_mp3.is_file() and temporary_mp3.stat().st_size >= 1024:
+                try:
+                    import imageio_ffmpeg
+                    conversion = subprocess.run(
+                        [
+                            imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error",
+                            "-y", "-i", str(temporary_mp3), "-ac", "1", "-ar", "24000",
+                            "-c:a", "pcm_s16le", str(destination),
+                        ],
+                        capture_output=True, text=True, timeout=120, check=False,
+                    )
+                    if conversion.returncode == 0 and destination.is_file() and destination.stat().st_size >= 1024:
+                        with wave.open(str(destination), "rb") as audio:
+                            if audio.getnframes() / audio.getframerate() >= 1.0:
+                                temporary_mp3.unlink(missing_ok=True)
+                                return destination
+                    detail = conversion.stderr.strip() or "converted WAV failed validation"
+                finally:
+                    temporary_mp3.unlink(missing_ok=True)
+            else:
+                detail = result.stderr.strip() or result.stdout.strip() or "no MP3 output"
+                temporary_mp3.unlink(missing_ok=True)
+            destination.unlink(missing_ok=True)
+            if edge_required:
+                raise RuntimeError(f"Required Edge neural Hindi voice failed: {detail}")
+
+    if edge_required and not edge_voice:
+        raise RuntimeError("EDGE_TTS_REQUIRED is enabled but EDGE_TTS_VOICE is not configured.")
+
     piper_model = os.environ.get("PIPER_MODEL", "").strip()
     if piper_model and Path(piper_model).is_file():
         try:
