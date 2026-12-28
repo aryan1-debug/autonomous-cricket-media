@@ -2,7 +2,7 @@ name: Cricket daily research
 
 on:
   push:
-    branches: [feat/first-cricket-short-pipeline]
+    branches: [main, feat/first-cricket-short-pipeline]
   pull_request:
     branches: [main]
   schedule:
@@ -161,7 +161,7 @@ jobs:
           fi
 
       - name: Publish Short to YouTube
-        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.youtube-auth.outputs.configured == 'true'
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && steps.youtube-auth.outputs.configured == 'true'
         working-directory: backend
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
