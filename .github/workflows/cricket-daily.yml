@@ -106,6 +106,7 @@ jobs:
           CRICKET_RESEARCH_DATABASE_PATH: data/research.sqlite3
           PIPER_MODEL: ${{ runner.temp }}/piper/hi_IN-rohan-medium.onnx
           PIPER_REQUIRED: "true"
+          REQUIRE_CRICKET_PHOTOS: "true"
         run: |
           python -m cricket_media.research.cli make-short --date "$(TZ=Asia/Kolkata date +%F)" --index 0 --output-dir output/short --voice hi
 
@@ -120,7 +121,10 @@ jobs:
           test -s output/short/subtitles.srt
           test -s output/short/metadata.json
           test -s output/short/review-package.zip
+          test -n "$(find output/short/assets -type f -name '*.jpg' -print -quit)"
+          grep -q "VISUAL ASSET CREDITS" output/short/sources.txt
           unzip -t output/short/review-package.zip
+          unzip -l output/short/review-package.zip | grep -q "assets/"
           grep -q "ODC-BY 1.0" output/short/script.md
           grep -q "लाइव स्कोर नहीं" output/short/script.md
           grep -q "क्रिकशीट के ऐतिहासिक रिकॉर्ड" output/short/script.md
