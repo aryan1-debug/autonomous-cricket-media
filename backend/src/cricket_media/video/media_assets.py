@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import urllib.parse
 import urllib.request
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -53,6 +54,9 @@ def fetch_cricket_visuals(output_dir: str | Path) -> list[VisualAsset]:
     assets: list[VisualAsset] = []
     excluded_titles: set[str] = set()
     for index, (label, query) in enumerate(searches):
+        if index:
+            # Commons applies per-client request limits; space image fetches to avoid HTTP 429.
+            time.sleep(1.5)
         try:
             asset = _fetch_one(label, query, destination / f"commons-{index}.jpg", excluded_titles)
         except Exception as exc:
