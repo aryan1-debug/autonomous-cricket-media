@@ -18,6 +18,7 @@ from cricket_media.research.rss import (
 )
 from cricket_media.research.storage import ResearchStore
 from cricket_media.research.trends import import_manual_csv
+from cricket_media.video.production import produce_short
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -65,6 +66,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     report_parser.add_argument("--date", type=_parse_date, default=date.today())
     report_parser.add_argument("--output")
+
+    short_parser = commands.add_parser(
+        "make-short", help="Create a review-ready MP4 package from a stored research opportunity."
+    )
+    short_parser.add_argument("--date", type=_parse_date, default=date.today())
+    short_parser.add_argument("--index", type=int, default=1, help="1-based opportunity rank.")
+    short_parser.add_argument("--output-dir", default="output/short")
+    short_parser.add_argument("--voice", default="en-in", help="Installed eSpeak voice name.")
     return parser
 
 
@@ -100,6 +109,19 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
             if args.command == "report":
                 _write_report(store, args.date, args.output)
+                return 0
+            if args.command == "make-short":
+                if args.index < 1:
+                    raise ValueError("Opportunity index must be 1 or greater.")
+                rows = store.opportunities_for_date(args.date.isoformat(), limit=20)
+                if not rows:
+                    raise ValueError("No research opportunities stored for this date. Run research first.")
+                if args.index > len(rows):
+                    raise ValueError(f"Only {len(rows)} opportunities are available for this date.")
+                paths = produce_short(rows[args.index - 1], args.output_dir, voice=args.voice)
+                for name, path in paths.items():
+                    print(f"{name}: {path.resolve()}")
+                print("Review this MP4 and verify every factual claim before publishing.")
                 return 0
     except (
         OSError,
