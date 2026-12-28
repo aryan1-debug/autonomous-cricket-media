@@ -1,4 +1,5 @@
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -42,13 +43,26 @@ def package_opportunity(row: Any) -> ShortPackage:
 
     entity_line = ", ".join(str(item) for item in entities[:5]) or "Cricket"
     if evidence_kind == "historical":
-        team = str(row["team"])
-        opponent = next((str(item) for item in entities if str(item) != team), "opponent not recorded")
-        runs = int(row["total_runs"])
-        wickets = int(row["wickets"])
-        match_date = str(row["match_date"])
-        innings_number = int(row["innings_number"])
-        match_type = str(row["match_type"]).upper()
+        match_details = re.fullmatch(
+            r"Historical (?P<match_type>.+?) innings: (?P<team>.+?) scored "
+            r"(?P<runs>\\d+) against (?P<opponent>.+)",
+            title,
+        )
+        if match_details is None:
+            raise ValueError("Historical opportunity title does not contain a supported match summary.")
+        team = match_details.group("team")
+        opponent = match_details.group("opponent")
+        runs = int(match_details.group("runs"))
+        match_type = match_details.group("match_type").upper()
+        date_match = re.search(r"match date (\\d{4}-\\d{2}-\\d{2})", evidence_note)
+        if date_match is None:
+            raise ValueError("Historical opportunity is missing its match date evidence.")
+        match_date = date_match.group(1)
+        try:
+            score_components = json.loads(row["score_components_json"])
+            wickets = int(score_components["wickets_lost"])
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+            raise ValueError("Historical opportunity is missing its wickets evidence.") from exc
         format_label = {
             "MDM": "multi-day",
             "ODM": "one-day",
@@ -60,10 +74,10 @@ def package_opportunity(row: Any) -> ShortPackage:
         hook = f"{runs} runs in one innings! Yeh score kis team ne banaya?"
         context = (
             f"Cricsheet archive ke mutabik, {match_date} ko {team} ne {runs} runs banaye "
-            f"aur {wickets} wickets lose kiye. Yeh innings number {innings_number} thi. Yeh historical data hai, live score nahi."
+            f"aur {wickets} wickets lose kiye. Yeh historical data hai, live score nahi."
         )
         caveat = "Yeh archive ka historical data point hai, all-time world record ka claim nahi."
-        detail_line = f"{format_label.upper()} | {match_date} | INNINGS {innings_number} | {runs}/{wickets}"
+        detail_line = f"{format_label.upper()} | {match_date} | {runs}/{wickets}"
     else:
         hook = "Cricket fans, is story ko miss mat karna!"
         context = f"Research lead: {category}. Is headline ko sources ke context mein samjho."
