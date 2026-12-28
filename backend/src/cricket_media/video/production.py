@@ -84,10 +84,18 @@ def package_opportunity(row: Any) -> ShortPackage:
         caveat = "Yeh archive ka historical data point hai, all-time world record ka claim nahi."
         detail_line = f"{format_label.upper()} | {match_date} | {runs}/{wickets}"
     else:
-        hook = "Cricket fans, is story ko miss mat karna!"
-        context = f"Research lead: {category}. Is headline ko sources ke context mein samjho."
-        caveat = "Yeh news lead hai, independently verified final claim nahi. Publish se pehle fact-check zaroori hai."
-        detail_line = f"Category: {category.title()}"
+        # Turn the actual current headline into the story; never replace it with generic filler.
+        hook = title
+        entity_context = ", ".join(str(item) for item in entities[:4]) or "cricket"
+        context = (
+            f"Latest update: {title}. Is story mein {entity_context} ka context important hai. "
+            f"{evidence_note}"
+        )
+        caveat = (
+            "Yeh source-backed news lead hai, final independent fact-check nahi. "
+            "Score, selection ya injury details ko publish se pehle original source par verify karein."
+        )
+        detail_line = f"{category.title()} | {len(source_urls)} source(s) | latest update"
 
     if evidence_kind == "historical":
         spoken_team = _team_name_hindi(team)
@@ -113,16 +121,19 @@ def package_opportunity(row: Any) -> ShortPackage:
             "ऐसे ही क्रिकेट के आंकड़ों को आसान भाषा में समझने के लिए जुड़े रहिए।"
         )
     else:
+        spoken_entities = ", ".join(_team_name_hindi(str(item)) for item in entities[:4])
         narration = (
-            "क्रिकेट की इस खबर पर एक नज़र डालते हैं। "
-            f"यह खबर {category} से जुड़ी है। "
-            "यह शुरुआती रिसर्च है, पक्की और पूरी तरह जाँची हुई जानकारी नहीं। "
-            "वीडियो प्रकाशित करने से पहले सभी दावों की पुष्टि ज़रूरी है।"
+            "क्रिकेट की सबसे नई अपडेट पर नज़र डालते हैं। "
+            f"खबर है: {title}. "
+            f"इस स्टोरी से जुड़े नाम हैं: {spoken_entities or 'क्रिकेट जगत'}. "
+            "हमने इस अपडेट के साथ उपलब्ध सोर्स और उसका संदर्भ भी जोड़ा है। "
+            "ध्यान रहे, यह शुरुआती source-based report है; वीडियो पोस्ट करने से पहले "
+            "मैच का आधिकारिक स्कोर और पूरी खबर एक बार ज़रूर verify करें।"
         )
 
     cards = (
         VideoCard("CRICKET STORY", title, hook, "Cricket Media | Research-led", "stadium"),
-        VideoCard("THE SCORE", detail_line, entity_line, "Data: Cricsheet.org", "scoreboard", f"{_devanagari_number(runs)}/{_devanagari_number(wickets)}" if evidence_kind == "historical" else "CRICKET"),
+        VideoCard("THE SCORE / KEY UPDATE", detail_line, entity_line, "Source-backed cricket update", "scoreboard", f"{_devanagari_number(runs)}/{_devanagari_number(wickets)}" if evidence_kind == "historical" else "LATEST"),
         VideoCard("FIELD VIEW", "A match is more than a number", "Understand the game behind the score.", "Cricket data visualisation", "field"),
         VideoCard("EVIDENCE CHECK", "SOURCE / SCORE / CONTEXT", caveat, "Research flow • not a performance ranking", "timeline"),
         VideoCard("DATA SOURCE", "Cricsheet.org", f"{len(source_urls)} source link(s) attached.", "ODC-BY 1.0 attribution included in source notes", "stadium"),
