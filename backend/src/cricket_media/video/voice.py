@@ -26,6 +26,37 @@ def synthesize_voiceover(
         raise FileExistsError(f"Refusing to overwrite existing audio: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
 
+    mithi_dir = os.environ.get("MITHI_MODEL_DIR", "").strip()
+    if mithi_dir and (Path(mithi_dir) / "run.py").is_file():
+        mithi_output = destination.with_name(destination.stem + ".mithi.wav")
+        mithi_output.unlink(missing_ok=True)
+        command = [
+            os.environ.get("PYTHON", "python"),
+            str(Path(mithi_dir) / "run.py"),
+            "--device", "cpu",
+            "--threads", os.environ.get("MITHI_THREADS", "4"),
+            "--lang", "hi",
+            "--voice", os.environ.get("MITHI_VOICE", "satvik"),
+            "--text", cleaned,
+            "--out", str(mithi_output),
+        ]
+        result = subprocess.run(command, capture_output=True, text=True, timeout=300, check=False)
+        if result.returncode == 0 and mithi_output.is_file() and mithi_output.stat().st_size >= 1024:
+            try:
+                with wave.open(str(mithi_output), "rb") as audio:
+                    duration = audio.getnframes() / audio.getframerate()
+                if duration >= 1.0:
+                    mithi_output.replace(destination)
+                    return destination
+            except (wave.Error, OSError):
+                pass
+        detail = result.stderr.strip() or result.stdout.strip() or "Mithi produced invalid audio."
+        mithi_output.unlink(missing_ok=True)
+        if os.environ.get("MITHI_REQUIRED", "").lower() in {"1", "true", "yes"}:
+            raise RuntimeError(f"Required Mithi Hindi neural voice failed: {detail}")
+    elif os.environ.get("MITHI_REQUIRED", "").lower() in {"1", "true", "yes"}:
+        raise RuntimeError("Mithi is required but MITHI_MODEL_DIR does not contain run.py.")
+
     edge_voice = os.environ.get("EDGE_TTS_VOICE", "").strip()
     edge_required = os.environ.get("EDGE_TTS_REQUIRED", "").lower() in {"1", "true", "yes"}
     edge_executable = shutil.which("edge-tts")
@@ -137,6 +168,9 @@ def synthesize_voiceover(
 
     if os.environ.get("PIPER_REQUIRED", "").lower() in {"1", "true", "yes"}:
         raise RuntimeError("Piper is required for this render but no valid PIPER_MODEL is configured.")
+
+    if os.environ.get("NO_ESPEAK_FALLBACK", "").lower() in {"1", "true", "yes"}:
+        raise RuntimeError("No approved neural Hindi voice provider succeeded; eSpeak fallback is disabled.")
 
     executable = shutil.which("espeak-ng") or shutil.which("espeak")
     if executable is None:
