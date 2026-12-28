@@ -155,6 +155,7 @@ jobs:
             backend/output/short/subtitles.srt
             backend/output/short/sources.txt
             backend/output/short/voiceover.wav
+            backend/output/short/voiceover.engine.txt
             backend/output/short/metadata.json
             backend/output/short/review-package.zip
           if-no-files-found: error
