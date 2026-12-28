@@ -79,8 +79,8 @@ def test_caption_parser_reads_timed_hindi_cues():
     from cricket_media.video.render import _read_srt_cues
 
     cues = _read_srt_cues(
-        "1\\n00:00:00,000 --> 00:00:01,250\\nयह पहला कैप्शन है।\\n\\n"
-        "2\\n00:00:01,250 --> 00:00:02,500\\nयह दूसरा कैप्शन है।"
+        "1\n00:00:00,000 --> 00:00:01,250\nयह पहला कैप्शन है।\n\n"
+        "2\n00:00:01,250 --> 00:00:02,500\nयह दूसरा कैप्शन है।"
     )
     assert cues == [
         (0.0, 1.25, "यह पहला कैप्शन है।"),
