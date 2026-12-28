@@ -110,6 +110,9 @@ jobs:
           test -s output/short/voiceover.wav
           test -s output/short/thumbnail.jpg
           test -s output/short/subtitles.srt
+          test -s output/short/metadata.json
+          test -s output/short/review-package.zip
+          unzip -t output/short/review-package.zip
           grep -q "ODC-BY 1.0" output/short/script.md
           grep -q "live score nahi" output/short/script.md
           grep -q "Cricsheet archive ke mutabik" output/short/script.md
