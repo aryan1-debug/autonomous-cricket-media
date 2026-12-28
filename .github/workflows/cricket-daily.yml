@@ -105,10 +105,10 @@ jobs:
         env:
           CRICKET_RESEARCH_DATABASE_PATH: data/research.sqlite3
           PIPER_MODEL: ${{ runner.temp }}/piper/hi_IN-rohan-medium.onnx
-          PIPER_REQUIRED: "false"
+          PIPER_REQUIRED: "true"
           EDGE_TTS_VOICE: hi-IN-AaravNeural
           EDGE_TTS_REQUIRED: "false"
-          GTTS_REQUIRED: "true"
+          GTTS_REQUIRED: "false"
           GTTS_ENABLED: "true"
           REQUIRE_CRICKET_PHOTOS: "true"
         run: |
