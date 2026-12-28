@@ -125,17 +125,17 @@ def render_video(
     else:
         command.append("-an")
     command.append(str(destination))
-        result = subprocess.run(command, capture_output=True, text=True, timeout=240, check=False)
-        if result.returncode:
-            raise RuntimeError(f"FFmpeg failed to render video: {result.stderr.strip()}")
-        verify = subprocess.run(
-            [ffmpeg, "-hide_banner", "-loglevel", "error", "-i", str(destination), "-f", "null", "-"],
-            capture_output=True, text=True, timeout=180, check=False,
-        )
-        if verify.returncode:
-            raise RuntimeError(f"Rendered video failed decoding: {verify.stderr.strip()}")
-        if not destination.is_file() or destination.stat().st_size < 1024:
-            raise RuntimeError("FFmpeg produced an empty or incomplete MP4.")
+    result = subprocess.run(command, capture_output=True, text=True, timeout=240, check=False)
+    if result.returncode:
+        raise RuntimeError(f"FFmpeg failed to render video: {result.stderr.strip()}")
+    verify = subprocess.run(
+        [ffmpeg, "-hide_banner", "-loglevel", "error", "-i", str(destination), "-f", "null", "-"],
+        capture_output=True, text=True, timeout=180, check=False,
+    )
+    if verify.returncode:
+        raise RuntimeError(f"Rendered video failed decoding: {verify.stderr.strip()}")
+    if not destination.is_file() or destination.stat().st_size < 1024:
+        raise RuntimeError("FFmpeg produced an empty or incomplete MP4.")
     return destination
 
 
