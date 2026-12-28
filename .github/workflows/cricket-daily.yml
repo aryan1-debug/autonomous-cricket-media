@@ -89,4 +89,4 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          printf '%s\n' 'Daily research failed. See this Actions run for details; GitHub notification delivery follows the repository owner’s notification settings.' >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "Daily research failed. See this Actions run for details; GitHub notification delivery follows the repository owner's notification settings." >> "$GITHUB_STEP_SUMMARY"
