@@ -9,7 +9,7 @@ from typing import Any
 from PIL import Image
 
 from cricket_media.video.cinematic import finish_video
-from cricket_media.video.render import VideoCard, render_thumbnail, render_video
+from cricket_media.video.render import VideoCard, burn_in_subtitles, render_thumbnail, render_video
 from cricket_media.video.media_assets import VisualAsset, fetch_cricket_visuals
 from cricket_media.video.voice import synthesize_voiceover
 
@@ -228,18 +228,21 @@ def produce_short(
         audio_duration = audio_file.getnframes() / audio_file.getframerate()
     paths = write_package_files(package, destination, audio_duration_seconds=audio_duration, visual_assets=visual_assets)
     thumbnail_path = render_thumbnail(package.cards[0], destination / "thumbnail.jpg")
+    seconds_per_card = max(1.5, audio_duration / len(package.cards))
+    total_duration = len(package.cards) * seconds_per_card
     video_path = render_video(
         package.cards,
         destination / "cricket-short.mp4",
         width=1080,
         height=1920,
         fps=24,
-        seconds_per_card=8,
+        seconds_per_card=seconds_per_card,
         audio_path=audio_path,
     )
+    burn_in_subtitles(video_path, paths["subtitles"], duration_seconds=total_duration)
     finish_video(
         video_path,
-        duration_seconds=len(package.cards) * 8,
+        duration_seconds=total_duration,
         music_path=music_path,
     )
     with Image.open(thumbnail_path) as image:
