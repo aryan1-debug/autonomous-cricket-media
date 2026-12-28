@@ -99,7 +99,7 @@ jobs:
         env:
           CRICKET_RESEARCH_DATABASE_PATH: data/research.sqlite3
         run: |
-          python -m cricket_media.research.cli make-short --date "$(date -u +%F)" --index 0 --output-dir output/short --voice hi
+          python -m cricket_media.research.cli make-short --date "$(TZ=Asia/Kolkata date +%F)" --index 0 --output-dir output/short --voice hi
 
       - name: Validate rendered video and attribution
         working-directory: backend
@@ -110,6 +110,9 @@ jobs:
           test -s output/short/voiceover.wav
           test -s output/short/thumbnail.jpg
           test -s output/short/subtitles.srt
+          test -s output/short/metadata.json
+          test -s output/short/review-package.zip
+          unzip -t output/short/review-package.zip
           grep -q "ODC-BY 1.0" output/short/script.md
           grep -q "live score nahi" output/short/script.md
           grep -q "Cricsheet archive ke mutabik" output/short/script.md
@@ -133,6 +136,8 @@ jobs:
             backend/output/short/subtitles.srt
             backend/output/short/sources.txt
             backend/output/short/voiceover.wav
+            backend/output/short/metadata.json
+            backend/output/short/review-package.zip
           if-no-files-found: error
           retention-days: 7
 

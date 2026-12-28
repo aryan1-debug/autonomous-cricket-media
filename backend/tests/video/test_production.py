@@ -42,10 +42,14 @@ def test_write_package_files_creates_script_subtitles_and_sources(tmp_path):
     package = package_opportunity(sample_row())
     paths = write_package_files(package, tmp_path)
 
-    assert set(paths) == {"script", "subtitles", "sources"}
+    assert set(paths) == {"script", "subtitles", "sources", "metadata"}
     assert "Hinglish voiceover" in paths["script"].read_text(encoding="utf-8")
     assert "-->" in paths["subtitles"].read_text(encoding="utf-8")
     assert "https://cricsheet.org/" in paths["sources"].read_text(encoding="utf-8")
+    metadata = json.loads(paths["metadata"].read_text(encoding="utf-8"))
+    assert metadata["privacy_status"] == "private"
+    assert metadata["category_id"] == "17"
+    assert "https://cricsheet.org/" in metadata["description"]
 
 def test_historical_package_includes_required_cricsheet_attribution(tmp_path):
     package = package_opportunity(sample_row())
@@ -56,3 +60,13 @@ def test_historical_package_includes_required_cricsheet_attribution(tmp_path):
     assert "Cricsheet.org" in script
     assert "ODC-BY 1.0" in script
     assert "https://opendatacommons.org/licenses/by/1-0/" in sources
+
+
+
+def test_subtitles_are_distributed_across_actual_voice_duration():
+    from cricket_media.video.production import _to_srt
+
+    subtitles = _to_srt("one two three four five six seven eight nine ten", 7.25)
+    cues = [line for line in subtitles.splitlines() if " --> " in line]
+    assert len(cues) == 2
+    assert cues[-1].endswith("00:00:07,250")
