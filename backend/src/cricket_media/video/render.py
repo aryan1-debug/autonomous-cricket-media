@@ -9,15 +9,15 @@ from PIL import Image, ImageDraw, ImageFont
 
 FONT_PATH_CANDIDATES = {
     False: (
-        Path("C:/Windows/Fonts/arial.ttf"),
+        Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"),
         Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
-        Path("/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"),
+        Path("C:/Windows/Fonts/arial.ttf"),
         Path("/System/Library/Fonts/Supplemental/Arial.ttf"),
     ),
     True: (
-        Path("C:/Windows/Fonts/arialbd.ttf"),
+        Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"),
         Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
-        Path("/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"),
+        Path("C:/Windows/Fonts/arialbd.ttf"),
         Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
     ),
 }
@@ -29,6 +29,8 @@ class VideoCard:
     title: str
     body: str
     footer: str = ""
+    visual_type: str = "stadium"
+    stat_value: str = ""
 
 
 def render_video(
@@ -45,17 +47,8 @@ def render_video(
         raise ValueError("At least one video card is required.")
     if len(cards) > 20:
         raise ValueError("A video may contain at most 20 cards.")
-    if (
-        width < 320
-        or height < 180
-        or width > 1920
-        or height > 1920
-        or width % 2
-        or height % 2
-    ):
-        raise ValueError(
-            "Video dimensions must be even and between 320x180 and 1920x1920."
-        )
+    if width < 320 or height < 180 or width > 1920 or height > 1920 or width % 2 or height % 2:
+        raise ValueError("Video dimensions must be even and between 320x180 and 1920x1920.")
     if not 1 <= fps <= 60 or not 1 <= seconds_per_card <= 30:
         raise ValueError("Frame rate or card duration is outside safe limits.")
     if len(cards) * seconds_per_card > 300:
@@ -67,7 +60,6 @@ def render_video(
     if destination.exists():
         raise FileExistsError(f"Refusing to overwrite existing video: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
-
     if audio_path is not None and not Path(audio_path).is_file():
         raise FileNotFoundError(f"Voiceover audio does not exist: {audio_path}")
 
@@ -82,90 +74,38 @@ def render_video(
         filter_parts = []
         for index in range(len(frame_paths)):
             filter_parts.append(
-                f"[{index}:v]trim=duration={seconds_per_card},"
-                f"setpts=PTS-STARTPTS,fps={fps},"
-                f"scale={width}:{height},setsar=1,format=yuv420p[v{index}]"
+                f"[{index}:v]trim=duration={seconds_per_card},setpts=PTS-STARTPTS,"
+                f"fps={fps},scale={width}:{height},setsar=1,format=yuv420p[v{index}]"
             )
         inputs = "".join(f"[v{index}]" for index in range(len(frame_paths)))
-        filter_parts.append(
-            f"{inputs}concat=n={len(frame_paths)}:v=1:a=0[outv]"
-        )
-
+        filter_parts.append(f"{inputs}concat=n={len(frame_paths)}:v=1:a=0[outv]")
         command = [ffmpeg, "-hide_banner", "-loglevel", "error"]
         for frame_path in frame_paths:
-            command.extend([
-                "-loop",
-                "1",
-                "-framerate",
-                str(fps),
-                "-t",
-                str(seconds_per_card),
-                "-i",
-                str(frame_path),
-            ])
+            command.extend(["-loop", "1", "-framerate", str(fps), "-t", str(seconds_per_card), "-i", str(frame_path)])
         if audio_path is not None:
             command.extend(["-i", str(audio_path)])
-        command.extend(
-            [
-                "-filter_complex",
-                ";".join(filter_parts),
-                "-map",
-                "[outv]",
-                "-c:v",
-                "libx264",
-                "-preset",
-                "ultrafast",
-                "-crf",
-                "26",
-                "-threads",
-                "1",
-                "-movflags",
-                "+faststart",
-            ]
-        )
+        command.extend([
+            "-filter_complex", ";".join(filter_parts), "-map", "[outv]",
+            "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-threads", "2",
+            "-movflags", "+faststart",
+        ])
         if audio_path is not None:
-            command.extend(["-map", f"{len(frame_paths)}:a:0", "-af", "apad", "-c:a", "aac", "-b:a", "128k", "-shortest"])
+            command.extend(["-map", f"{len(frame_paths)}:a:0", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,apad", "-c:a", "aac", "-b:a", "192k", "-shortest"])
         else:
             command.append("-an")
         command.append(str(destination))
-        result = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            timeout=180,
-            check=False,
-        )
+        result = subprocess.run(command, capture_output=True, text=True, timeout=240, check=False)
         if result.returncode:
-            raise RuntimeError(
-                f"FFmpeg failed to render video: {result.stderr.strip()}"
-            )
-
+            raise RuntimeError(f"FFmpeg failed to render video: {result.stderr.strip()}")
         verify = subprocess.run(
-            [
-                ffmpeg,
-                "-hide_banner",
-                "-loglevel",
-                "error",
-                "-i",
-                str(destination),
-                "-f",
-                "null",
-                "-",
-            ],
-            capture_output=True,
-            text=True,
-            timeout=180,
-            check=False,
+            [ffmpeg, "-hide_banner", "-loglevel", "error", "-i", str(destination), "-f", "null", "-"],
+            capture_output=True, text=True, timeout=180, check=False,
         )
         if verify.returncode:
-            raise RuntimeError(
-                f"Rendered video failed decoding: {verify.stderr.strip()}"
-            )
+            raise RuntimeError(f"Rendered video failed decoding: {verify.stderr.strip()}")
         if not destination.is_file() or destination.stat().st_size < 1024:
             raise RuntimeError("FFmpeg produced an empty or incomplete MP4.")
-
     return destination
-
 
 
 def render_thumbnail(card: VideoCard, output_path: str | Path) -> Path:
@@ -179,139 +119,145 @@ def render_thumbnail(card: VideoCard, output_path: str | Path) -> Path:
         frame = Path(workdir) / "thumbnail.png"
         _render_card(card, frame, 1280, 720)
         with Image.open(frame) as image:
-            image.convert("RGB").save(destination, format="JPEG", quality=90, optimize=True)
+            image.convert("RGB").save(destination, format="JPEG", quality=94, optimize=True)
     return destination
 
 
 def _render_card(card: VideoCard, path: Path, width: int, height: int) -> None:
-    image = Image.new("RGB", (width, height), "#101c28")
+    image = Image.new("RGB", (width, height), "#071522")
     draw = ImageDraw.Draw(image)
-    _draw_pitch(draw, width, height)
+    _draw_stadium(draw, width, height)
+    scale = width / 1080
+    margin = int(70 * scale)
+    panel_top = int(height * 0.075)
+    panel_bottom = int(height * 0.925)
+    draw.rounded_rectangle((margin, panel_top, width - margin, panel_bottom), radius=int(30 * scale), fill="#071522", outline="#4be0ad", width=max(2, int(3 * scale)))
+    font_title = _font(64 * scale, bold=True)
+    font_body = _font(31 * scale)
+    font_eyebrow = _font(22 * scale, bold=True)
+    font_footer = _font(17 * scale)
+    x = margin + int(42 * scale)
+    y = panel_top + int(38 * scale)
+    draw.text((x, y), card.eyebrow.upper(), font=font_eyebrow, fill="#4be0ad")
+    y += int(70 * scale)
 
-    scale = width / 1280
-    font_title = _font(72 * scale, bold=True)
-    font_body = _font(38 * scale)
-    font_eyebrow = _font(24 * scale, bold=True)
-    font_footer = _font(19 * scale)
+    # Main title is deliberately constrained to the upper third; the lower half is a real graphic.
+    title_lines = _wrap_text(draw, card.title, font_title, width - 2 * margin - int(84 * scale))
+    for line in title_lines[:3]:
+        draw.text((x, y), line, font=font_title, fill="#ffffff")
+        y += int(76 * scale)
 
-    left = int(96 * scale)
-    top = int(92 * scale)
-    draw.rounded_rectangle(
-        (left, top, width - left, height - top),
-        radius=int(28 * scale),
-        fill="#101c28",
-        outline="#54d6a0",
-        width=max(2, int(3 * scale)),
-    )
-    draw.text(
-        (left + int(46 * scale), top + int(42 * scale)),
-        card.eyebrow.upper(),
-        font=font_eyebrow,
-        fill="#54d6a0",
-    )
+    visual_top = max(y + int(16 * scale), int(height * 0.39))
+    visual_bottom = int(height * 0.80)
+    _draw_visual(draw, width, height, visual_top, visual_bottom, card, scale)
 
-    title_lines = _wrap_text(draw, card.title, font_title, width - int(320 * scale))
-    y = top + int(106 * scale)
-    for line in title_lines[:2]:
-        draw.text(
-            (left + int(46 * scale), y),
-            line,
-            font=font_title,
-            fill="#f3f7fa",
-        )
-        y += int(88 * scale)
-
-    body_lines = _wrap_text(draw, card.body, font_body, width - int(320 * scale))
-    y += int(20 * scale)
-    for line in body_lines[:3]:
-        draw.text(
-            (left + int(46 * scale), y),
-            line,
-            font=font_body,
-            fill="#c4d2dc",
-        )
-        y += int(52 * scale)
-
+    body_lines = _wrap_text(draw, card.body, font_body, width - 2 * margin - int(84 * scale))
+    body_y = int(height * 0.815)
+    for line in body_lines[:2]:
+        draw.text((x, body_y), line, font=font_body, fill="#c6d7e3")
+        body_y += int(40 * scale)
     if card.footer:
-        draw.text(
-            (left + int(46 * scale), height - top - int(48 * scale)),
-            card.footer,
-            font=font_footer,
-            fill="#95a9b8",
-        )
+        draw.text((x, panel_bottom - int(32 * scale)), card.footer[:100], font=font_footer, fill="#83a2b6")
     image.save(path, format="PNG", optimize=True)
 
 
-def _draw_pitch(draw: ImageDraw.ImageDraw, width: int, height: int) -> None:
-    center_x = int(width * 0.80)
-    center_y = int(height * 0.52)
-    radius = int(min(width, height) * 0.22)
-    draw.ellipse(
-        (
-            center_x - radius,
-            center_y - radius,
-            center_x + radius,
-            center_y + radius,
-        ),
-        outline="#274a4d",
-        width=max(2, width // 320),
-    )
-    draw.ellipse(
-        (
-            center_x - int(radius * 0.66),
-            center_y - int(radius * 0.66),
-            center_x + int(radius * 0.66),
-            center_y + int(radius * 0.66),
-        ),
-        outline="#274a4d",
-        width=max(2, width // 420),
-    )
-    pitch_width = int(width * 0.09)
-    pitch_height = int(height * 0.34)
-    draw.rounded_rectangle(
-        (
-            center_x - pitch_width // 2,
-            center_y - pitch_height // 2,
-            center_x + pitch_width // 2,
-            center_y + pitch_height // 2,
-        ),
-        radius=max(4, width // 160),
-        fill="#243b3d",
-        outline="#4a7468",
-        width=max(2, width // 640),
-    )
-    ball_radius = max(8, width // 80)
-    draw.ellipse(
-        (
-            center_x + int(radius * 0.48) - ball_radius,
-            center_y - int(radius * 0.50) - ball_radius,
-            center_x + int(radius * 0.48) + ball_radius,
-            center_y - int(radius * 0.50) + ball_radius,
-        ),
-        fill="#d8795b",
-    )
+def _draw_stadium(draw: ImageDraw.ImageDraw, width: int, height: int) -> None:
+    # Layered floodlights, crowd tiers and a radial night-sky glow.
+    for band in range(7):
+        top = int(height * (0.27 + band * 0.055))
+        draw.arc((-width * 0.25, top - height * 0.22, width * 1.25, top + height * 0.65), 190, 350, fill=("#173d48" if band % 2 else "#102e3d"), width=max(2, width // 220))
+    for side in (int(width * 0.08), int(width * 0.92)):
+        for row in range(3):
+            for col in range(5):
+                cx = side + (col - 2) * int(width * 0.018)
+                cy = int(height * (0.13 + row * 0.035))
+                draw.ellipse((cx - 5, cy - 5, cx + 5, cy + 5), fill="#d9f7e8")
+    draw.ellipse((int(width * .25), int(height * .36), int(width * .75), int(height * 1.18)), fill="#164d42", outline="#3aa77c", width=max(2, width // 300))
+    draw.ellipse((int(width * .39), int(height * .48), int(width * .61), int(height * .94)), fill="#c4a477", outline="#ead2a7", width=max(2, width // 360))
 
 
-def _font(
-    size: float, *, bold: bool = False
-) -> ImageFont.FreeTypeFont:
-    candidates = FONT_PATH_CANDIDATES[bold]
-    for font_path in candidates:
+def _draw_visual(draw: ImageDraw.ImageDraw, width: int, height: int, top: int, bottom: int, card: VideoCard, scale: float) -> None:
+    cx = width // 2
+    visual_h = max(120, bottom - top)
+    kind = card.visual_type
+    if kind == "scoreboard":
+        _draw_scoreboard(draw, width, top, bottom, card, scale)
+    elif kind == "chart":
+        _draw_chart(draw, width, top, bottom, card, scale)
+    elif kind == "field":
+        _draw_field(draw, width, top, bottom, scale)
+    else:
+        _draw_batter(draw, cx, top, bottom, scale)
+    # Broadcast-style corner labels make each card feel like a segment, not a static slide.
+    draw.rounded_rectangle((int(width * .73), top + 8, int(width * .91), top + int(42 * scale)), radius=10, fill="#4be0ad")
+    label_font = _font(15 * scale, bold=True)
+    draw.text((int(width * .755), top + int(14 * scale)), "CRICKET • LIVE GRAPHIC", font=label_font, fill="#06251f")
+
+
+def _draw_batter(draw: ImageDraw.ImageDraw, cx: int, top: int, bottom: int, scale: float) -> None:
+    h = bottom - top
+    ground = bottom - int(h * .10)
+    draw.ellipse((cx - int(180*scale), ground - int(35*scale), cx + int(180*scale), ground + int(28*scale)), fill="#1d775d")
+    # Batter silhouette and bat, deliberately stylised rather than a fake real player.
+    head = (cx + int(45*scale), top + int(h*.30))
+    r = int(27*scale)
+    draw.ellipse((head[0]-r, head[1]-r, head[0]+r, head[1]+r), fill="#f2c89b")
+    draw.line((cx+int(35*scale), top+int(h*.36), cx-int(20*scale), top+int(h*.62)), fill="#e8f1f6", width=int(35*scale))
+    draw.line((cx-int(20*scale), top+int(h*.62), cx-int(70*scale), ground), fill="#e8f1f6", width=int(24*scale))
+    draw.line((cx+int(10*scale), top+int(h*.55), cx+int(100*scale), ground), fill="#e8f1f6", width=int(24*scale))
+    draw.line((cx+int(20*scale), top+int(h*.43), cx+int(150*scale), top+int(h*.17)), fill="#f2c89b", width=int(17*scale))
+    draw.line((cx+int(150*scale), top+int(h*.17), cx+int(230*scale), top+int(h*.02)), fill="#d9b77c", width=int(19*scale))
+    bx, by = cx + int(250*scale), top + int(h*.06)
+    draw.ellipse((bx-12, by-12, bx+12, by+12), fill="#f16b5b")
+    for wicket_x in (cx-int(120*scale), cx-int(100*scale), cx-int(80*scale)):
+        draw.line((wicket_x, ground-int(95*scale), wicket_x, ground), fill="#f5e9d0", width=max(3,int(5*scale)))
+
+
+def _draw_scoreboard(draw: ImageDraw.ImageDraw, width: int, top: int, bottom: int, card: VideoCard, scale: float) -> None:
+    left, right = int(width*.12), int(width*.88)
+    draw.rounded_rectangle((left, top+int(35*scale), right, bottom-int(15*scale)), radius=int(25*scale), fill="#092c35", outline="#4be0ad", width=max(2,int(3*scale)))
+    value = card.stat_value or "SCORE"
+    font = _font(105*scale, bold=True)
+    bbox = draw.textbbox((0,0), value, font=font)
+    draw.text(((width-(bbox[2]-bbox[0]))//2, top+int(70*scale)), value, font=font, fill="#f8f5e9")
+    draw.text((left+int(35*scale), bottom-int(85*scale)), "MATCH DATA  •  SCORE BREAKDOWN", font=_font(19*scale,bold=True), fill="#4be0ad")
+
+
+def _draw_chart(draw: ImageDraw.ImageDraw, width: int, top: int, bottom: int, card: VideoCard, scale: float) -> None:
+    left, right = int(width*.17), int(width*.83)
+    base = bottom-int(38*scale)
+    draw.line((left, top+int(30*scale), left, base, right, base), fill="#7f9cae", width=max(2,int(3*scale)))
+    heights = [0.38,0.62,0.86,0.53,0.73]
+    labels = ["1","2","3","4","5"]
+    bar_w = int((right-left)*.105)
+    for i, frac in enumerate(heights):
+        x = left+int((right-left)*(.08+i*.19))
+        y = base-int((base-top)*frac)
+        draw.rounded_rectangle((x,y,x+bar_w,base), radius=int(10*scale), fill=("#4be0ad" if i==2 else "#277d86"))
+        draw.text((x+bar_w//3,base+int(8*scale)),labels[i],font=_font(17*scale),fill="#d9e9ee")
+
+
+def _draw_field(draw: ImageDraw.ImageDraw, width: int, top: int, bottom: int, scale: float) -> None:
+    cx = width//2
+    cy = (top+bottom)//2
+    rx, ry = int(width*.29), int((bottom-top)*.48)
+    draw.ellipse((cx-rx,cy-ry,cx+rx,cy+ry),outline="#72d5a5",width=max(3,int(5*scale)),fill="#14533f")
+    draw.rounded_rectangle((cx-int(35*scale),cy-int(ry*.55),cx+int(35*scale),cy+int(ry*.55)),radius=8,fill="#c6a77a")
+    for angle_x, angle_y in [(-.7,-.5),(.0,-.78),(.7,-.5),(-.85,.05),(.85,.05),(-.55,.65),(.55,.65)]:
+        px,py=cx+int(rx*angle_x),cy+int(ry*angle_y)
+        draw.ellipse((px-10,py-10,px+10,py+10),fill="#f4d18e",outline="#062b22",width=3)
+    draw.ellipse((cx-12,cy-12,cx+12,cy+12),fill="#f16b5b")
+
+
+def _font(size: float, *, bold: bool = False) -> ImageFont.FreeTypeFont:
+    for font_path in FONT_PATH_CANDIDATES[bold]:
         if font_path.is_file():
             return ImageFont.truetype(str(font_path), max(12, round(size)))
-    checked_paths = ", ".join(str(path) for path in candidates)
-    raise FileNotFoundError(
-        f"No compatible {'bold' if bold else 'regular'} display font found; "
-        f"checked: {checked_paths}"
-    )
+    checked_paths = ", ".join(str(path) for path in FONT_PATH_CANDIDATES[bold])
+    raise FileNotFoundError(f"No compatible {'bold' if bold else 'regular'} display font found; checked: {checked_paths}")
 
 
-def _wrap_text(
-    draw: ImageDraw.ImageDraw,
-    text: str,
-    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
-    max_width: int,
-) -> list[str]:
+def _wrap_text(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont | ImageFont.ImageFont, max_width: int) -> list[str]:
     words = text.split()
     if not words:
         return []
