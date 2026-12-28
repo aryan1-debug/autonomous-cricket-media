@@ -45,3 +45,13 @@ def test_write_package_files_creates_script_subtitles_and_sources(tmp_path):
     assert "Hinglish voiceover" in paths["script"].read_text(encoding="utf-8")
     assert "-->" in paths["subtitles"].read_text(encoding="utf-8")
     assert "https://cricsheet.org/" in paths["sources"].read_text(encoding="utf-8")
+
+def test_historical_package_includes_required_cricsheet_attribution(tmp_path):
+    package = package_opportunity(sample_row())
+    paths = write_package_files(package, tmp_path)
+
+    script = paths["script"].read_text(encoding="utf-8")
+    sources = paths["sources"].read_text(encoding="utf-8")
+    assert "Cricsheet.org" in script
+    assert "ODC-BY 1.0" in script
+    assert "https://opendatacommons.org/licenses/by/1-0/" in sources
