@@ -76,6 +76,38 @@ def synthesize_voiceover(
     if edge_required and not edge_voice:
         raise RuntimeError("EDGE_TTS_REQUIRED is enabled but EDGE_TTS_VOICE is not configured.")
 
+    gtts_required = os.environ.get("GTTS_REQUIRED", "").lower() in {"1", "true", "yes"}
+    gtts_enabled = os.environ.get("GTTS_ENABLED", "").lower() in {"1", "true", "yes"} or gtts_required
+    if gtts_enabled:
+        temporary_mp3 = destination.with_name(destination.stem + ".gtts.mp3")
+        temporary_mp3.unlink(missing_ok=True)
+        try:
+            from gtts import gTTS
+            gTTS(text=cleaned, lang="hi", tld="co.in", slow=False).save(str(temporary_mp3))
+            if not temporary_mp3.is_file() or temporary_mp3.stat().st_size < 1024:
+                raise RuntimeError("Google Translate TTS returned an empty MP3.")
+            import imageio_ffmpeg
+            conversion = subprocess.run(
+                [
+                    imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error",
+                    "-y", "-i", str(temporary_mp3), "-ac", "1", "-ar", "24000",
+                    "-c:a", "pcm_s16le", str(destination),
+                ],
+                capture_output=True, text=True, timeout=120, check=False,
+            )
+            if conversion.returncode != 0 or not destination.is_file() or destination.stat().st_size < 1024:
+                raise RuntimeError(conversion.stderr.strip() or "gTTS WAV conversion failed.")
+            with wave.open(str(destination), "rb") as audio:
+                if audio.getnframes() / audio.getframerate() < 1.0:
+                    raise RuntimeError("gTTS audio is too short to be valid narration.")
+            temporary_mp3.unlink(missing_ok=True)
+            return destination
+        except Exception as exc:
+            temporary_mp3.unlink(missing_ok=True)
+            destination.unlink(missing_ok=True)
+            if gtts_required:
+                raise RuntimeError(f"Required Hindi online TTS fallback failed: {exc}") from exc
+
     piper_model = os.environ.get("PIPER_MODEL", "").strip()
     if piper_model and Path(piper_model).is_file():
         try:
