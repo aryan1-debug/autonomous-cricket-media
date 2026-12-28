@@ -1,6 +1,8 @@
 name: Cricket daily research
 
 on:
+  pull_request:
+    branches: [main]
   schedule:
     - cron: "7 3 * * *"
       timezone: Asia/Kolkata
