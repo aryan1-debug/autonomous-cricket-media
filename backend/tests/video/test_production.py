@@ -45,7 +45,11 @@ def test_write_package_files_creates_script_subtitles_and_sources(tmp_path):
     assert set(paths) == {"script", "subtitles", "sources", "metadata"}
     assert "Hinglish voiceover" in paths["script"].read_text(encoding="utf-8")
     assert "-->" in paths["subtitles"].read_text(encoding="utf-8")
-    assert "https://cricsheet.org/" in paths["sources"].read_text(encoding="utf-8")\n    metadata = json.loads(paths["metadata"].read_text(encoding="utf-8"))\n    assert metadata["privacy_status"] == "private"\n    assert metadata["category_id"] == "17"\n    assert "https://cricsheet.org/" in metadata["description"]
+    assert "https://cricsheet.org/" in paths["sources"].read_text(encoding="utf-8")
+    metadata = json.loads(paths["metadata"].read_text(encoding="utf-8"))
+    assert metadata["privacy_status"] == "private"
+    assert metadata["category_id"] == "17"
+    assert "https://cricsheet.org/" in metadata["description"]
 
 def test_historical_package_includes_required_cricsheet_attribution(tmp_path):
     package = package_opportunity(sample_row())
