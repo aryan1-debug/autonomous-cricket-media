@@ -43,10 +43,14 @@ def fetch_cricket_visuals(output_dir: str | Path) -> list[VisualAsset]:
     for index, (label, query) in enumerate(searches):
         try:
             asset = _fetch_one(label, query, destination / f"commons-{index}.jpg")
-        except Exception:
+        except Exception as exc:
+            print(f"[visuals] Wikimedia search failed for {label}: {type(exc).__name__}: {exc}")
             asset = None
         if asset is not None:
+            print(f"[visuals] Added {asset.title} ({asset.license_name})")
             assets.append(asset)
+        else:
+            print(f"[visuals] No reusable Wikimedia image found for {label}; using original graphic fallback.")
     return assets
 
 
@@ -56,7 +60,9 @@ def _fetch_one(label: str, query: str, output_path: Path) -> VisualAsset | None:
         "generator": "search",
         "gsrsearch": f"filetype:bitmap {query}",
         "gsrnamespace": "6",
-        "gsrlimit": "12",
+        "gsrlimit": "20",
+        "formatversion": "2",
+        "iiextmetadatalanguage": "en",
         "prop": "imageinfo",
         "iiprop": "url|extmetadata",
         "iiurlwidth": "1600",
@@ -66,18 +72,24 @@ def _fetch_one(label: str, query: str, output_path: Path) -> VisualAsset | None:
         API + "?" + urllib.parse.urlencode(params),
         headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
     )
-    with urllib.request.urlopen(request, timeout=18) as response:
+    with urllib.request.urlopen(request, timeout=12) as response:
         payload = json.loads(response.read(2_000_000).decode("utf-8"))
     pages = payload.get("query", {}).get("pages", {})
     for page in sorted(pages.values(), key=lambda item: item.get("index", 999)):
         info = (page.get("imageinfo") or [{}])[0]
         metadata = info.get("extmetadata") or {}
         license_name = _clean(metadata.get("LicenseShortName", {}).get("value", ""))
+        license_url = _clean(metadata.get("LicenseUrl", {}).get("value", "")).lower()
         normalized = license_name.upper().replace("-", " ").strip()
-        # Never admit NonCommercial or NoDerivatives variants via a broad CC BY prefix.
-        if "NONCOMMERCIAL" in normalized or "NO DERIVATIVES" in normalized or " NC " in f" {normalized} ":
-            continue
-        reusable = (
+        # Prefer canonical license URLs and reject NC/ND variants before any broad match.
+        blocked_license = any(token in license_url for token in ("/by-nc", "/by-nd", "/nc-", "/nd-"))
+        reusable_url = any(token in license_url for token in (
+            "creativecommons.org/licenses/by/",
+            "creativecommons.org/licenses/by-sa/",
+            "creativecommons.org/publicdomain/zero/",
+            "creativecommons.org/publicdomain/mark/",
+        ))
+        reusable_name = (
             normalized == "CC0"
             or normalized.startswith("CC0 ")
             or normalized.startswith("CC BY ")
@@ -85,13 +97,13 @@ def _fetch_one(label: str, query: str, output_path: Path) -> VisualAsset | None:
             or normalized.startswith("PUBLIC DOMAIN")
             or normalized == "PD"
         )
-        if not reusable:
+        if blocked_license or not (reusable_name or reusable_url):
             continue
         url = info.get("thumburl") or info.get("url")
         if not url or not url.startswith("https://upload.wikimedia.org/"):
             continue
         image_request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-        with urllib.request.urlopen(image_request, timeout=22) as response:
+        with urllib.request.urlopen(image_request, timeout=15) as response:
             if not (response.headers.get("Content-Type") or "").startswith("image/"):
                 continue
             data = response.read(MAX_IMAGE_BYTES + 1)
