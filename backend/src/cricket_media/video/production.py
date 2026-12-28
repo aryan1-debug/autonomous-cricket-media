@@ -113,7 +113,7 @@ def package_opportunity(row: Any) -> ShortPackage:
 
     cards = (
         VideoCard("CRICKET STORY", title, hook, "Cricket Media | Research-led", "stadium"),
-        VideoCard("THE SCORE", detail_line, entity_line, "Data: Cricsheet.org", "scoreboard", f"{runs}/{wickets}" if evidence_kind == "historical" else "CRICKET"),
+        VideoCard("THE SCORE", detail_line, entity_line, "Data: Cricsheet.org", "scoreboard", f"{_devanagari_number(runs)}/{_devanagari_number(wickets)}" if evidence_kind == "historical" else "CRICKET"),
         VideoCard("FIELD VIEW", "A match is more than a number", "Understand the game behind the score.", "Cricket data visualisation", "field"),
         VideoCard("DATA BREAKDOWN", "The numbers tell the story", caveat, "Illustrative graphic • not a ranking", "chart"),
         VideoCard("DATA SOURCE", "Cricsheet.org", f"{len(source_urls)} source link(s) attached.", "ODC-BY 1.0 attribution included in source notes", "stadium"),
