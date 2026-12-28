@@ -64,6 +64,21 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python -m cricket_media.research.state_artifact restore --workflow-file cricket-daily.yml
 
+      - name: Download Cricsheet recent-match dataset
+        run: |
+          mkdir -p backend/data
+          curl --fail --location --retry 3 --retry-delay 5 \
+            https://cricsheet.org/downloads/recently_played_30_json.zip \
+            --output backend/data/cricsheet-recent-30-days.zip
+
+      - name: Import licensed historical match data
+        working-directory: backend
+        env:
+          CRICKET_RESEARCH_DATABASE_PATH: data/research.sqlite3
+        run: |
+          python -m cricket_media.research.cli ingest-cricsheet \
+            --archive data/cricsheet-recent-30-days.zip --confirm-terms
+
       - name: Collect research and generate report
         working-directory: backend
         env:
@@ -72,13 +87,11 @@ jobs:
         run: python -m cricket_media.research.cli run
 
       - name: Install free local voice and font packages
-        if: vars.CRICKET_AUTO_RENDER_SHORT == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install --yes espeak-ng fonts-dejavu-core
 
       - name: Render review-ready cricket Short
-        if: vars.CRICKET_AUTO_RENDER_SHORT == 'true'
         working-directory: backend
         env:
           CRICKET_RESEARCH_DATABASE_PATH: data/research.sqlite3
@@ -86,7 +99,7 @@ jobs:
           python -m cricket_media.research.cli make-short --date "$(date -u +%F)" --index 1 --output-dir output/short --voice hi
 
       - name: Upload review-ready Short package
-        if: vars.CRICKET_AUTO_RENDER_SHORT == 'true' && success()
+        if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cricket-short-draft
