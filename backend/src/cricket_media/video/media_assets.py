@@ -26,7 +26,6 @@ CURATED_CRICKET_FILES = (
     ("Indoor cricket.jpg", "Cricnets", "CC0 1.0"),
     ("Rajiv Gandhi International Cricket Stadium.jpg", "Naren.Ayinala", "CC BY 4.0"),
     ("Cricket at Ukkum stadium, Vizag Steel Plant.jpg", "Justin Carnielli", "CC BY-SA 4.0"),
-    ("Arun Jaitley Stadium during World Cup 2023.jpg", "Commons contributor", "CC BY-SA 4.0"),
     ("Barsapara Cricket Stadium match under floodlights.jpg", "Javs1233", "CC BY-SA 4.0"),
 )
 
