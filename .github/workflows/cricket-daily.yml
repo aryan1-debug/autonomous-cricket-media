@@ -93,7 +93,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes ffmpeg espeak-ng fonts-dejavu-core fonts-noto-core
-          python -m pip install --no-input piper-tts
+          python -m pip install --no-input piper-tts edge-tts
           mkdir -p "$RUNNER_TEMP/piper"
           curl --fail --location --retry 3 https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/rohan/medium/hi_IN-rohan-medium.onnx --output "$RUNNER_TEMP/piper/hi_IN-rohan-medium.onnx"
           curl --fail --location --retry 3 https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/rohan/medium/hi_IN-rohan-medium.onnx.json --output "$RUNNER_TEMP/piper/hi_IN-rohan-medium.onnx.json"
@@ -105,7 +105,9 @@ jobs:
         env:
           CRICKET_RESEARCH_DATABASE_PATH: data/research.sqlite3
           PIPER_MODEL: ${{ runner.temp }}/piper/hi_IN-rohan-medium.onnx
-          PIPER_REQUIRED: "true"
+          PIPER_REQUIRED: "false"
+          EDGE_TTS_VOICE: hi-IN-AaravNeural
+          EDGE_TTS_REQUIRED: "true"
           REQUIRE_CRICKET_PHOTOS: "true"
         run: |
           python -m cricket_media.research.cli make-short --date "$(TZ=Asia/Kolkata date +%F)" --index 0 --output-dir output/short --voice hi
