@@ -1,6 +1,7 @@
 import os
 import shutil
 import subprocess
+import wave
 from pathlib import Path
 
 
@@ -11,7 +12,7 @@ def synthesize_voiceover(
     voice: str = "hi",
     speed: int = 148,
 ) -> Path:
-    """Create speech with a configured neural Piper voice; eSpeak is emergency fallback only."""
+    """Prefer Piper neural Hindi speech with deliberate pacing; retain an explicit fallback."""
     cleaned = " ".join(text.split())
     if not cleaned:
         raise ValueError("Voiceover text cannot be empty.")
@@ -26,21 +27,30 @@ def synthesize_voiceover(
     destination.parent.mkdir(parents=True, exist_ok=True)
 
     piper_model = os.environ.get("PIPER_MODEL", "").strip()
-    piper_executable = shutil.which("piper")
-    if piper_executable and piper_model and Path(piper_model).is_file():
-        command = [piper_executable, "--model", piper_model, "--output_file", str(destination)]
-        result = subprocess.run(
-            command, input=cleaned, capture_output=True, text=True,
-            timeout=240, check=False,
-        )
-        if result.returncode == 0 and destination.is_file() and destination.stat().st_size >= 1024:
-            return destination
-        destination.unlink(missing_ok=True)
-        detail = result.stderr.strip() or result.stdout.strip()
-        raise RuntimeError(f"Piper neural voice generation failed: {detail or 'no audio output'}")
+    if piper_model and Path(piper_model).is_file():
+        try:
+            from piper import PiperVoice, SynthesisConfig
+            synthesis = SynthesisConfig(
+                length_scale=1.12,
+                noise_scale=0.667,
+                noise_w_scale=0.8,
+                volume=1.0,
+                normalize_audio=True,
+            )
+            neural_voice = PiperVoice.load(piper_model)
+            with wave.open(str(destination), "wb") as wav_file:
+                neural_voice.synthesize_wav(cleaned, wav_file, syn_config=synthesis)
+            if destination.is_file() and destination.stat().st_size >= 1024:
+                return destination
+            destination.unlink(missing_ok=True)
+            raise RuntimeError("Piper produced an empty WAV file.")
+        except Exception as exc:
+            destination.unlink(missing_ok=True)
+            if os.environ.get("PIPER_REQUIRED", "").lower() in {"1", "true", "yes"}:
+                raise RuntimeError(f"Required Piper neural voice failed: {exc}") from exc
 
     if os.environ.get("PIPER_REQUIRED", "").lower() in {"1", "true", "yes"}:
-        raise RuntimeError("Piper is required for this render but no valid PIPER_MODEL/piper executable is configured.")
+        raise RuntimeError("Piper is required for this render but no valid PIPER_MODEL is configured.")
 
     executable = shutil.which("espeak-ng") or shutil.which("espeak")
     if executable is None:
