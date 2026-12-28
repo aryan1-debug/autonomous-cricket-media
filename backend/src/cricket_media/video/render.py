@@ -50,7 +50,7 @@ def render_video(
         raise ValueError("A video may contain at most 20 cards.")
     if width < 320 or height < 180 or width > 1920 or height > 1920 or width % 2 or height % 2:
         raise ValueError("Video dimensions must be even and between 320x180 and 1920x1920.")
-    if not 1 <= fps <= 60 or not 1.5 <= seconds_per_card <= 30:
+    if not 1 <= fps <= 60 or not 1 <= seconds_per_card <= 30:
         raise ValueError("Frame rate or card duration is outside safe limits.")
     if len(cards) * seconds_per_card > 300:
         raise ValueError("Total video duration must not exceed five minutes.")
