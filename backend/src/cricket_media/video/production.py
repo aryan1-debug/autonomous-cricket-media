@@ -253,7 +253,7 @@ def produce_short(
         destination / "cricket-short.mp4",
         width=1080,
         height=1920,
-        fps=30,
+        fps=60,
         seconds_per_card=seconds_per_card,
         audio_path=audio_path,
     )
@@ -262,7 +262,7 @@ def produce_short(
         video_path,
         duration_seconds=total_duration,
         music_path=music_path,
-        fps=30,
+        fps=60,
     )
     with Image.open(thumbnail_path) as image:
         if image.size != (1280, 720):
