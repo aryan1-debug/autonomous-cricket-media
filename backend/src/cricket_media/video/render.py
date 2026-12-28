@@ -7,6 +7,22 @@ import imageio_ffmpeg
 from PIL import Image, ImageDraw, ImageFont
 
 
+FONT_PATH_CANDIDATES = {
+    False: (
+        Path("C:/Windows/Fonts/arial.ttf"),
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+        Path("/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"),
+        Path("/System/Library/Fonts/Supplemental/Arial.ttf"),
+    ),
+    True: (
+        Path("C:/Windows/Fonts/arialbd.ttf"),
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+        Path("/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"),
+        Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
+    ),
+}
+
+
 @dataclass(frozen=True)
 class VideoCard:
     eyebrow: str
@@ -251,12 +267,18 @@ def _draw_pitch(draw: ImageDraw.ImageDraw, width: int, height: int) -> None:
     )
 
 
-def _font(size: float, *, bold: bool = False) -> ImageFont.FreeTypeFont:
-    font_name = "arialbd.ttf" if bold else "arial.ttf"
-    font_path = Path("C:/Windows/Fonts") / font_name
-    if not font_path.is_file():
-        raise FileNotFoundError(f"Required display font is unavailable: {font_path}")
-    return ImageFont.truetype(str(font_path), max(12, round(size)))
+def _font(
+    size: float, *, bold: bool = False
+) -> ImageFont.FreeTypeFont:
+    candidates = FONT_PATH_CANDIDATES[bold]
+    for font_path in candidates:
+        if font_path.is_file():
+            return ImageFont.truetype(str(font_path), max(12, round(size)))
+    checked_paths = ", ".join(str(path) for path in candidates)
+    raise FileNotFoundError(
+        f"No compatible {'bold' if bold else 'regular'} display font found; "
+        f"checked: {checked_paths}"
+    )
 
 
 def _wrap_text(
