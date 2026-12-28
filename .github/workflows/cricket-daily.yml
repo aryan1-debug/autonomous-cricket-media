@@ -133,6 +133,8 @@ jobs:
             backend/output/short/subtitles.srt
             backend/output/short/sources.txt
             backend/output/short/voiceover.wav
+            backend/output/short/metadata.json
+            backend/output/short/review-package.zip
           if-no-files-found: error
           retention-days: 7
 
