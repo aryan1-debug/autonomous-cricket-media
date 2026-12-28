@@ -25,7 +25,7 @@ def test_package_opportunity_keeps_historical_caveat_and_sources():
     assert "विश्व रिकॉर्ड" in package.narration
     assert package.source_urls == ("https://cricsheet.org/",)
     assert len(package.cards) == 5
-    assert [card.visual_type for card in package.cards] == ["stadium", "scoreboard", "field", "chart", "stadium"]
+    assert [card.visual_type for card in package.cards] == ["stadium", "scoreboard", "field", "timeline", "stadium"]
     assert package.cards[1].stat_value == "२४०/४"
 
 
