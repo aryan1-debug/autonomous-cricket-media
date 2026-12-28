@@ -168,6 +168,9 @@ def write_package_files(
     source_lines = list(package.source_urls)
     if package.evidence_kind == "historical":
         source_lines.extend(["", CRICSHEET_ATTRIBUTION])
+    engine_path = destination / "voiceover.engine.txt"
+    voice_engine = engine_path.read_text(encoding="utf-8").strip() if engine_path.is_file() else "Provider not recorded."
+    source_lines.extend(["", "VOICEOVER ENGINE", voice_engine])
     if visual_assets:
         source_lines.extend(["", "VISUAL ASSET CREDITS (Wikimedia Commons)"])
         for asset in visual_assets:
@@ -193,6 +196,7 @@ def write_package_files(
         "category_id": "17",
         "privacy_status": "private",
         "evidence_kind": package.evidence_kind,
+        "voiceover_engine": voice_engine,
         "source_urls": list(package.source_urls),
         "visual_assets": [
             {"title": asset.title, "license": asset.license_name, "artist": asset.artist, "url": asset.source_url}
@@ -206,6 +210,7 @@ def write_package_files(
         "subtitles": subtitle_path,
         "sources": sources_path,
         "metadata": metadata_path,
+        "voice_engine": engine_path,
     }
 
 def produce_short(
