@@ -58,7 +58,7 @@ def _fetch_one(label: str, query: str, output_path: Path) -> VisualAsset | None:
     params = {
         "action": "query",
         "generator": "search",
-        "gsrsearch": f"filetype:bitmap {query}",
+        "gsrsearch": query,
         "gsrnamespace": "6",
         "gsrlimit": "20",
         "formatversion": "2",
@@ -76,12 +76,14 @@ def _fetch_one(label: str, query: str, output_path: Path) -> VisualAsset | None:
         payload = json.loads(response.read(2_000_000).decode("utf-8"))
     raw_pages = payload.get("query", {}).get("pages", [])
     pages = list(raw_pages.values()) if isinstance(raw_pages, dict) else list(raw_pages or [])
+    print(f"[visuals] Commons returned {len(pages)} results for {label}.")
     for page in sorted(pages, key=lambda item: item.get("index", 999)):
         info = (page.get("imageinfo") or [{}])[0]
         metadata = info.get("extmetadata") or {}
         license_name = _clean(metadata.get("LicenseShortName", {}).get("value", ""))
         license_url = _clean(metadata.get("LicenseUrl", {}).get("value", "")).lower()
         if not _is_reusable_license(license_name, license_url):
+            print(f"[visuals] Skipping {page.get('title', 'unknown')}: license={license_name!r}")
             continue
         url = info.get("thumburl") or info.get("url")
         if not url or not url.startswith("https://upload.wikimedia.org/"):
