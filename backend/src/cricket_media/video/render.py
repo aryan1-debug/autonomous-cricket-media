@@ -250,7 +250,8 @@ def _draw_scoreboard(draw: ImageDraw.ImageDraw, width: int, top: int, bottom: in
     left, right = int(width*.12), int(width*.88)
     draw.rounded_rectangle((left, top+int(35*scale), right, bottom-int(15*scale)), radius=int(25*scale), fill="#092c35", outline="#4be0ad", width=max(2,int(3*scale)))
     value = card.stat_value or "SCORE"
-    font = _font(105*scale, bold=True)
+    devanagari_value = any("\u0900" <= character <= "\u097F" for character in value)
+    font = _font(105*scale, bold=True, devanagari=devanagari_value)
     bbox = draw.textbbox((0,0), value, font=font)
     draw.text(((width-(bbox[2]-bbox[0]))//2, top+int(70*scale)), value, font=font, fill="#f8f5e9")
     draw.text((left+int(35*scale), bottom-int(85*scale)), "MATCH DATA  •  SCORE BREAKDOWN", font=_font(19*scale,bold=True), fill="#4be0ad")
