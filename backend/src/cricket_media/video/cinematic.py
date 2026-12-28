@@ -10,11 +10,14 @@ def finish_video(
     duration_seconds: float,
     music_path: str | Path | None = None,
     music_volume: float = 0.12,
+    fps: int = 30,
 ) -> Path:
     """Add restrained camera motion, gentle fades and optional ducked music."""
     video = Path(video_path)
     if not video.is_file():
         raise FileNotFoundError(video)
+    if not 24 <= fps <= 60:
+        raise ValueError("Final video frame rate must be between 24 and 60 FPS.")
     if duration_seconds <= 0:
         raise ValueError("Video duration must be positive.")
     if not 0.0 <= music_volume <= 0.35:
@@ -28,8 +31,10 @@ def finish_video(
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     fade_out_start = max(0.0, duration_seconds - 0.4)
     visual_filter = (
-        "zoompan=z='min(zoom+0.00018,1.045)':d=1:"
-        "s=1080x1920:fps=24,"
+        "zoompan=z='min(zoom+0.00028,1.065)':"
+        "x='iw/2-(iw/zoom/2)+sin(on/52)*iw*0.006':"
+        "y='ih/2-(ih/zoom/2)+cos(on/61)*ih*0.005':d=1:"
+        f"s=1080x1920:fps={fps},"
         "fade=t=in:st=0:d=0.35,"
         f"fade=t=out:st={fade_out_start:.3f}:d=0.4,"
         "format=yuv420p"
@@ -51,7 +56,7 @@ def finish_video(
     else:
         command.extend(["-vf", visual_filter, "-map", "0:v:0", "-map", "0:a?"])
     command.extend([
-        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "25",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-r", str(fps),
         "-threads", "1", "-c:a", "aac", "-b:a", "128k",
         "-movflags", "+faststart", "-t", f"{duration_seconds:.3f}",
         str(temporary),
