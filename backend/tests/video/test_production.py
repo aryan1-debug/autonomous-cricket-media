@@ -44,7 +44,8 @@ def test_write_package_files_creates_script_subtitles_and_sources(tmp_path):
     package = package_opportunity(sample_row())
     paths = write_package_files(package, tmp_path)
 
-    assert set(paths) == {"script", "subtitles", "sources", "metadata"}
+    assert set(paths) == {"script", "subtitles", "sources", "metadata", "voice_engine"}
+    assert paths["voice_engine"].is_file()
     assert "Hindi voiceover" in paths["script"].read_text(encoding="utf-8")
     assert "-->" in paths["subtitles"].read_text(encoding="utf-8")
     assert "https://cricsheet.org/" in paths["sources"].read_text(encoding="utf-8")
