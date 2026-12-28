@@ -63,6 +63,18 @@ original graphics and generic Hinglish copy; it contains no match footage,
 statistics, news claims, or audio. A local Hindi text-to-speech voice is not
 available on the inspected machine, so no online TTS provider is silently used.
 
+### Create a review-ready cricket Short
+
+After running research and ensuring at least one source-backed opportunity exists:
+
+```powershell
+& '..\\.venv\\Scripts\\python.exe' -m cricket_media.research.cli make-short --date 2026-12-28 --index 1 --output-dir output/short
+```
+
+This creates a Hinglish script, SRT subtitle file, source list, 9:16 MP4, and 16:9 thumbnail. It uses original graphics and local eSpeak/eSpeak NG narration; install an offline speech engine and a suitable voice on the machine first. The default voice is `en-in`; change it with `--voice` to a voice installed on your system. Voice quality and Hindi pronunciation depend on the installed voice. No online paid TTS is called.
+
+The video package is a draft. RSS metadata is not fact-checking: verify every factual statement and confirm visual/source rights before publishing. The workflow does not upload to YouTube.
+
 ### Historical Cricsheet data
 
 Download a JSON ZIP from the official [Cricsheet downloads page](https://cricsheet.org/downloads/) yourself, review its current terms and attribution requirements, then ingest it:
