@@ -96,9 +96,9 @@ jobs:
           python -m pip install --no-input --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
           python -m pip install --no-input "transformers>=5.0" "safetensors>=0.4" "sentencepiece>=0.2" "numpy>=1.26" "soundfile>=0.12" "misaki[en]>=0.9.4" "espeakng-loader>=0.2.4" "phonemizer-fork>=3.3.2" "spacy>=3.8" "num2words>=0.5" huggingface_hub edge-tts gTTS
           python -m spacy download en_core_web_sm
-          hf download Oomni/mithi-v1-edge --local-dir "$RUNNER_TEMP/mithi-v1-edge"
-          test -s "$RUNNER_TEMP/mithi-v1-edge/run.py"
-          test -s "$RUNNER_TEMP/mithi-v1-edge/config.json"
+          hf download Oomni/mithi-v2-flash --local-dir "$RUNNER_TEMP/mithi-v2-flash"
+          test -s "$RUNNER_TEMP/mithi-v2-flash/run.py"
+          test -s "$RUNNER_TEMP/mithi-v2-flash/config.json"
 
       - name: Render review-ready cricket Short
         working-directory: backend
