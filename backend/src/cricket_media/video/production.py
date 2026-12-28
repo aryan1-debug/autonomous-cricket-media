@@ -169,7 +169,9 @@ def write_package_files(
     if package.evidence_kind == "historical":
         source_lines.extend(["", CRICSHEET_ATTRIBUTION])
     engine_path = destination / "voiceover.engine.txt"
-    voice_engine = engine_path.read_text(encoding="utf-8").strip() if engine_path.is_file() else "Provider not recorded."
+    if not engine_path.is_file():
+        engine_path.write_text("Provider not recorded.\\n", encoding="utf-8")
+    voice_engine = engine_path.read_text(encoding="utf-8").strip()
     source_lines.extend(["", "VOICEOVER ENGINE", voice_engine])
     if visual_assets:
         source_lines.extend(["", "VISUAL ASSET CREDITS (Wikimedia Commons)"])
