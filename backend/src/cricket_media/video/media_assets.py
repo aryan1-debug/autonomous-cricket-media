@@ -69,7 +69,7 @@ def _fetch_one(label: str, query: str, output_path: Path) -> VisualAsset | None:
     with urllib.request.urlopen(request, timeout=18) as response:
         payload = json.loads(response.read(2_000_000).decode("utf-8"))
     pages = payload.get("query", {}).get("pages", {})
-    for page in sorted(pages.values(), key=lambda item: item.get("title", "")):
+    for page in sorted(pages.values(), key=lambda item: item.get("index", 999)):
         info = (page.get("imageinfo") or [{}])[0]
         metadata = info.get("extmetadata") or {}
         license_name = _clean(metadata.get("LicenseShortName", {}).get("value", ""))
@@ -107,7 +107,9 @@ def _fetch_one(label: str, query: str, output_path: Path) -> VisualAsset | None:
                 if image.width < 480 or image.height < 270:
                     output_path.unlink(missing_ok=True)
                     continue
-                image.convert("RGB").save(output_path, format="JPEG", quality=91, optimize=True)
+                normalized_image = image.convert("RGB")
+            # Close the source before replacing it so this also works on Windows.
+            normalized_image.save(output_path, format="JPEG", quality=91, optimize=True)
         except Exception:
             output_path.unlink(missing_ok=True)
             continue
