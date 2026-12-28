@@ -99,7 +99,7 @@ jobs:
         env:
           CRICKET_RESEARCH_DATABASE_PATH: data/research.sqlite3
         run: |
-          python -m cricket_media.research.cli make-short --date "$(date -u +%F)" --index 0 --output-dir output/short --voice hi
+          python -m cricket_media.research.cli make-short --date "$(TZ=Asia/Kolkata date +%F)" --index 0 --output-dir output/short --voice hi
 
       - name: Validate rendered video and attribution
         working-directory: backend
