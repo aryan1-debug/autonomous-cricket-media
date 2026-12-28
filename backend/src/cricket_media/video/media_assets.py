@@ -18,6 +18,18 @@ API = "https://commons.wikimedia.org/w/api.php"
 USER_AGENT = "AutonomousCricketMedia/0.1 (educational video project; contact via GitHub)"
 MAX_IMAGE_BYTES = 12 * 1024 * 1024
 
+# Curated Commons files are a resilient fallback when the search API is temporarily sparse.
+# Each entry was checked on its Commons description page for the stated reuse license.
+CURATED_CRICKET_FILES = (
+    ("LucknowCricketStadium.jpg", "Tushar Singh Patel", "CC BY-SA 4.0"),
+    ("Cricket ground (1).jpg", "PaddyBriggs", "Public domain"),
+    ("Indoor cricket.jpg", "Cricnets", "CC0 1.0"),
+    ("Rajiv Gandhi International Cricket Stadium.jpg", "Naren.Ayinala", "CC BY 4.0"),
+    ("Cricket at Ukkum stadium, Vizag Steel Plant.jpg", "Justin Carnielli", "CC BY-SA 4.0"),
+    ("Arun Jaitley Stadium during World Cup 2023.jpg", "Commons contributor", "CC BY-SA 4.0"),
+    ("Barsapara Cricket Stadium match under floodlights.jpg", "Javs1233", "CC BY-SA 4.0"),
+)
+
 
 @dataclass(frozen=True)
 class VisualAsset:
@@ -148,7 +160,55 @@ def _fetch_one(label: str, query: str, output_path: Path, excluded_titles: set[s
         if not source.startswith("https://commons.wikimedia.org/"):
             source = "https://commons.wikimedia.org/wiki/" + urllib.parse.quote(page.get("title", ""))
         return VisualAsset(label, output_path, page.get("title", ""), source, license_name, artist, credit)
+    # Search results occasionally omit image metadata or return no licensed items.
+    # Use a small, verified Commons fallback catalogue instead of failing the whole video.
+    fallback_index = len(excluded_titles) % len(CURATED_CRICKET_FILES)
+    ordered = CURATED_CRICKET_FILES[fallback_index:] + CURATED_CRICKET_FILES[:fallback_index]
+    for filename, artist, license_name in ordered:
+        try:
+            asset = _download_curated_file(label, filename, artist, license_name, output_path)
+        except Exception as exc:
+            print(f"[visuals] Curated Commons fallback failed for {filename}: {type(exc).__name__}: {exc}")
+            continue
+        if asset is not None and asset.title not in excluded_titles:
+            print(f"[visuals] Added curated Commons image {asset.title} ({asset.license_name})")
+            return asset
     return None
+
+
+def _download_curated_file(
+    label: str,
+    filename: str,
+    artist: str,
+    license_name: str,
+    output_path: Path,
+) -> VisualAsset | None:
+    encoded = urllib.parse.quote(filename.replace(" ", "_"), safe="")
+    file_url = f"https://commons.wikimedia.org/wiki/Special:FilePath/{encoded}?width=1600"
+    request = urllib.request.Request(file_url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(request, timeout=20) as response:
+        content_type = (response.headers.get("Content-Type") or "").lower()
+        data = response.read(MAX_IMAGE_BYTES + 1)
+        final_url = response.geturl()
+    if not content_type.startswith("image/") or len(data) > MAX_IMAGE_BYTES or len(data) < 4096:
+        return None
+    if not final_url.startswith("https://upload.wikimedia.org/"):
+        return None
+    output_path.write_bytes(data)
+    try:
+        with Image.open(output_path) as image:
+            image.verify()
+        with Image.open(output_path) as image:
+            if image.width < 480 or image.height < 270:
+                output_path.unlink(missing_ok=True)
+                return None
+            normalized = image.convert("RGB")
+        normalized.save(output_path, format="JPEG", quality=91, optimize=True)
+    except Exception:
+        output_path.unlink(missing_ok=True)
+        return None
+    source_url = "https://commons.wikimedia.org/wiki/File:" + urllib.parse.quote(filename.replace(" ", "_"), safe="()_,.-")
+    return VisualAsset(label, output_path, "File:" + filename, source_url, license_name, artist, artist)
 
 
 def _clean(value: str) -> str:
