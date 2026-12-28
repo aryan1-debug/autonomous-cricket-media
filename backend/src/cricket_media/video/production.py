@@ -126,6 +126,7 @@ def write_package_files(
     output_dir: str | Path,
     *,
     audio_duration_seconds: float | None = None,
+    visual_assets: tuple[VisualAsset, ...] = (),
 ) -> dict[str, Path]:
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
@@ -158,6 +159,12 @@ def write_package_files(
     source_lines = list(package.source_urls)
     if package.evidence_kind == "historical":
         source_lines.extend(["", CRICSHEET_ATTRIBUTION])
+    if visual_assets:
+        source_lines.extend(["", "VISUAL ASSET CREDITS (Wikimedia Commons)"])
+        for asset in visual_assets:
+            source_lines.append(
+                f"{asset.title} | {asset.license_name} | {asset.artist} | {asset.source_url}"
+            )
     sources_path.write_text("\n".join(source_lines) + "\n", encoding="utf-8")
 
     description = (
@@ -178,6 +185,10 @@ def write_package_files(
         "privacy_status": "private",
         "evidence_kind": package.evidence_kind,
         "source_urls": list(package.source_urls),
+        "visual_assets": [
+            {"title": asset.title, "license": asset.license_name, "artist": asset.artist, "url": asset.source_url}
+            for asset in visual_assets
+        ],
         "disclosure": "Historical archive data; not live score or verified all-time record.",
     }
     metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
