@@ -145,6 +145,32 @@ jobs:
           awk -v duration="$duration" 'BEGIN { exit !(duration >= 20 && duration <= 90) }'
           echo "MP4 QA passed: ${video_size}, 60fps, AAC audio, ${duration}s, dataset attribution present."
 
+      - name: Check YouTube publishing credentials
+        id: youtube-auth
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        shell: bash
+        run: |
+          if [[ -n "$YOUTUBE_CLIENT_ID" && -n "$YOUTUBE_CLIENT_SECRET" && -n "$YOUTUBE_REFRESH_TOKEN" ]]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::YouTube publishing is not configured; the rendered Short will remain a review artifact."
+          fi
+
+      - name: Publish Short to YouTube
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.youtube-auth.outputs.configured == 'true'
+        working-directory: backend
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY_STATUS: public
+          YOUTUBE_OUTPUT_DIR: output/short
+        run: python -m pip install --no-input -e '.[publish]' && python -m cricket_media.video.youtube_upload
+
       - name: Upload review-ready Short package
         if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
