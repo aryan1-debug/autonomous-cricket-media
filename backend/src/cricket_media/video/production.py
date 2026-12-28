@@ -87,22 +87,35 @@ def package_opportunity(row: Any) -> ShortPackage:
         caveat = "Yeh news lead hai, independently verified final claim nahi. Publish se pehle fact-check zaroori hai."
         detail_line = f"Category: {category.title()}"
 
-    narration_parts = [
-        hook,
-        title,
-        f"Teams: {entity_line}.",
-        context,
-        caveat,
-        "Source links research notes mein diye gaye hain. Cricket ko samjho, sirf scroll mat karo!",
-    ]
-    narration = " ".join(narration_parts)
+    if evidence_kind == "historical":
+        spoken_team = _team_name_hindi(team)
+        spoken_opponent = _team_name_hindi(opponent)
+        spoken_runs = _devanagari_number(runs)
+        spoken_wickets = _devanagari_number(wickets)
+        spoken_date = _hindi_date(match_date)
+        narration = (
+            f"{spoken_runs} रन! एक ही पारी में इतने रन किस टीम ने बनाए? "
+            f"{spoken_team} ने {spoken_opponent} के खिलाफ {spoken_runs} रन बनाए। "
+            f"क्रिकशीट के ऐतिहासिक रिकॉर्ड के मुताबिक, {spoken_date} को इस टीम ने "
+            f"{spoken_runs} रन बनाए और {spoken_wickets} विकेट गंवाए। "
+            "ध्यान रहे, यह पुराना ऐतिहासिक डेटा है, लाइव स्कोर नहीं। "
+            "और यह अपने आप में विश्व रिकॉर्ड होने का दावा भी नहीं है। "
+            "ऐसे ही क्रिकेट के आंकड़ों को समझने के लिए जुड़े रहिए।"
+        )
+    else:
+        narration = (
+            "क्रिकेट की इस खबर पर एक नज़र डालते हैं। "
+            f"यह खबर {category} से जुड़ी है। "
+            "यह शुरुआती रिसर्च है, पक्की और पूरी तरह जाँची हुई जानकारी नहीं। "
+            "वीडियो प्रकाशित करने से पहले सभी दावों की पुष्टि ज़रूरी है।"
+        )
 
     cards = (
-        VideoCard("CRICKET STORY", title, hook, "Cricket Media | Research-led"),
-        VideoCard("THE SCORE", detail_line, entity_line, "Data: Cricsheet.org"),
-        VideoCard("MATCH CONTEXT", context, "Historical archive entry", "Not live match information"),
-        VideoCard("RECORD CHECK", "Sample data, not a world record", caveat, evidence_note[:180] or "No additional evidence note supplied"),
-        VideoCard("DATA SOURCE", "Cricsheet.org", f"{len(source_urls)} source link(s) attached.", "ODC-BY 1.0 attribution included in source notes"),
+        VideoCard("CRICKET STORY", title, hook, "Cricket Media | Research-led", "stadium"),
+        VideoCard("THE SCORE", detail_line, entity_line, "Data: Cricsheet.org", "scoreboard", f"{runs}/{wickets}" if evidence_kind == "historical" else "CRICKET"),
+        VideoCard("FIELD VIEW", "A match is more than a number", "Understand the game behind the score.", "Cricket data visualisation", "field"),
+        VideoCard("DATA BREAKDOWN", "The numbers tell the story", caveat, "Illustrative graphic • not a ranking", "chart"),
+        VideoCard("DATA SOURCE", "Cricsheet.org", f"{len(source_urls)} source link(s) attached.", "ODC-BY 1.0 attribution included in source notes", "stadium"),
     )
     return ShortPackage(title, narration, cards, source_urls, evidence_kind)
 
@@ -178,7 +191,7 @@ def produce_short(
     row: Any,
     output_dir: str | Path,
     *,
-    voice: str = "en-in",
+    voice: str = "hi",
     music_path: str | Path | None = None,
 ) -> dict[str, Path]:
     destination = Path(output_dir)
@@ -247,3 +260,27 @@ def _timestamp(seconds: float) -> str:
     minutes, remainder = divmod(remainder, 60_000)
     whole_seconds, millis = divmod(remainder, 1000)
     return f"{hours:02}:{minutes:02}:{whole_seconds:02},{millis:03}"
+
+
+
+def _devanagari_number(value: int) -> str:
+    return str(value).translate(str.maketrans("0123456789", "०१२३४५६७८९"))
+
+
+def _hindi_date(value: str) -> str:
+    from datetime import date
+    parsed = date.fromisoformat(value)
+    months = ("जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर")
+    return f"{_devanagari_number(parsed.day)} {months[parsed.month - 1]} {_devanagari_number(parsed.year)}"
+
+
+def _team_name_hindi(value: str) -> str:
+    known = {
+        "India": "भारत", "Australia": "ऑस्ट्रेलिया", "England": "इंग्लैंड",
+        "Pakistan": "पाकिस्तान", "South Africa": "दक्षिण अफ्रीका",
+        "New Zealand": "न्यूज़ीलैंड", "Sri Lanka": "श्रीलंका",
+        "Bangladesh": "बांग्लादेश", "West Indies": "वेस्ट इंडीज",
+        "Afghanistan": "अफ़ग़ानिस्तान", "Zimbabwe": "ज़िम्बाब्वे",
+        "Ireland": "आयरलैंड", "Netherlands": "नीदरलैंड",
+    }
+    return known.get(value, value)
