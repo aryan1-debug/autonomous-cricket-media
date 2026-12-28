@@ -60,7 +60,7 @@ def package_opportunity(row: Any) -> ShortPackage:
         hook = f"{runs} runs in one innings! Yeh score kis team ne banaya?"
         context = (
             f"Cricsheet archive ke mutabik, {match_date} ko {team} ne {runs} runs banaye "
-            f"aur {wickets} wickets lose kiye. Yeh innings number {innings_number} thi."
+            f"aur {wickets} wickets lose kiye. Yeh innings number {innings_number} thi. Yeh historical data hai, live score nahi."
         )
         caveat = "Yeh archive ka historical data point hai, all-time world record ka claim nahi."
         detail_line = f"{format_label.upper()} | {match_date} | INNINGS {innings_number} | {runs}/{wickets}"
