@@ -54,7 +54,7 @@ def render_video(
         or height % 2
     ):
         raise ValueError(
-            "Video dimensions must be even and between 320x180 and 1920x1080."
+            "Video dimensions must be even and between 320x180 and 1920x1920."
         )
     if not 1 <= fps <= 60 or not 1 <= seconds_per_card <= 30:
         raise ValueError("Frame rate or card duration is outside safe limits.")
