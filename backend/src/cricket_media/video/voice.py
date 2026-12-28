@@ -29,7 +29,7 @@ def synthesize_voiceover(
     piper_model = os.environ.get("PIPER_MODEL", "").strip()
     if piper_model and Path(piper_model).is_file():
         try:
-            from piper import PiperVoice, SynthesisConfig
+            try:\n                from piper_tts import PiperVoice, SynthesisConfig\n            except ImportError:\n                from piper import PiperVoice, SynthesisConfig
             synthesis = SynthesisConfig(
                 length_scale=1.12,
                 noise_scale=0.667,
