@@ -198,6 +198,20 @@ def produce_short(
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
     package = package_opportunity(row)
+    visual_assets = tuple(fetch_cricket_visuals(destination / "assets"))
+    if visual_assets:
+        selected = [
+            visual_assets[0],
+            visual_assets[min(1, len(visual_assets) - 1)],
+            visual_assets[min(1, len(visual_assets) - 1)],
+            visual_assets[min(2, len(visual_assets) - 1)],
+            visual_assets[0],
+        ]
+        cards = tuple(
+            replace(card, image_path=str(asset.path))
+            for card, asset in zip(package.cards, selected)
+        )
+        package = replace(package, cards=cards)
     audio_path = synthesize_voiceover(package.narration, destination / "voiceover.wav", voice=voice)
     with wave.open(str(audio_path), "rb") as audio_file:
         audio_duration = audio_file.getnframes() / audio_file.getframerate()
@@ -229,6 +243,8 @@ def produce_short(
     with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for path in paths.values():
             archive.write(path, arcname=path.name)
+        for asset in visual_assets:
+            archive.write(asset.path, arcname=f"assets/{asset.path.name}")
     paths["review_package"] = archive_path
     return paths
 
