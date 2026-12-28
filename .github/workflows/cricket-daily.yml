@@ -71,6 +71,34 @@ jobs:
           CRICKET_RSS_FEEDS_JSON: ${{ vars.CRICKET_RSS_FEEDS_JSON || '[]' }}
         run: python -m cricket_media.research.cli run
 
+      - name: Install free local voice and font packages
+        if: vars.CRICKET_AUTO_RENDER_SHORT == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes espeak-ng fonts-dejavu-core
+
+      - name: Render review-ready cricket Short
+        if: vars.CRICKET_AUTO_RENDER_SHORT == 'true'
+        working-directory: backend
+        env:
+          CRICKET_RESEARCH_DATABASE_PATH: data/research.sqlite3
+        run: |
+          python -m cricket_media.research.cli make-short --date "$(date -u +%F)" --index 1 --output-dir output/short --voice hi
+
+      - name: Upload review-ready Short package
+        if: vars.CRICKET_AUTO_RENDER_SHORT == 'true' && success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cricket-short-draft
+          path: |
+            backend/output/short/cricket-short.mp4
+            backend/output/short/thumbnail.jpg
+            backend/output/short/script.md
+            backend/output/short/subtitles.srt
+            backend/output/short/sources.txt
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Encrypt research state
         if: steps.state-key.outputs.configured == 'true'
         working-directory: backend
