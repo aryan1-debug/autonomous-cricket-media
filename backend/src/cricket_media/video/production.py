@@ -40,31 +40,52 @@ def package_opportunity(row: Any) -> ShortPackage:
     if not source_urls or not all(url.startswith("https://") for url in source_urls):
         raise ValueError("A video requires at least one HTTPS source URL.")
 
-    hook = "Cricket fans, is story ko miss mat karna!"
+    entity_line = ", ".join(str(item) for item in entities[:5]) or "Cricket"
     if evidence_kind == "historical":
-        context = "Yeh historical match data par based hai, live score nahi."
-        caveat = "Yeh archive ke andar ka data point hai, all-time world record ka claim nahi."
+        team = str(row["team"])
+        opponent = next((str(item) for item in entities if str(item) != team), "opponent not recorded")
+        runs = int(row["total_runs"])
+        wickets = int(row["wickets"])
+        match_date = str(row["match_date"])
+        innings_number = int(row["innings_number"])
+        match_type = str(row["match_type"]).upper()
+        format_label = {
+            "MDM": "multi-day",
+            "ODM": "one-day",
+            "T20": "T20",
+            "TEST": "Test",
+            "ODI": "ODI",
+        }.get(match_type, match_type)
+        title = f"{team} scored {runs} runs in a {format_label} innings vs {opponent}"
+        hook = f"{runs} runs in one innings! Yeh score kis team ne banaya?"
+        context = (
+            f"Cricsheet archive ke mutabik, {match_date} ko {team} ne {runs} runs banaye "
+            f"aur {wickets} wickets lose kiye. Yeh innings number {innings_number} thi."
+        )
+        caveat = "Yeh archive ka historical data point hai, all-time world record ka claim nahi."
+        detail_line = f"{format_label.upper()} | {match_date} | INNINGS {innings_number} | {runs}/{wickets}"
     else:
+        hook = "Cricket fans, is story ko miss mat karna!"
         context = f"Research lead: {category}. Is headline ko sources ke context mein samjho."
         caveat = "Yeh news lead hai, independently verified final claim nahi. Publish se pehle fact-check zaroori hai."
+        detail_line = f"Category: {category.title()}"
 
-    entity_line = ", ".join(str(item) for item in entities[:5]) or "Cricket"
     narration_parts = [
         hook,
         title,
-        f"Is story ka cricket context hai: {entity_line}.",
+        f"Teams: {entity_line}.",
         context,
         caveat,
-        "Source links description aur research notes mein diye gaye hain. Cricket ko samjho, sirf scroll mat karo!",
+        "Source links research notes mein diye gaye hain. Cricket ko samjho, sirf scroll mat karo!",
     ]
     narration = " ".join(narration_parts)
 
     cards = (
-        VideoCard("CRICKET STORY", "Ek kahani, jo aapko jaan-ni chahiye", hook, "Cricket Media | Research-led"),
-        VideoCard("THE TOPIC", title, f"Category: {category.title()}", "Topic selected from stored research"),
-        VideoCard("THE CONTEXT", entity_line, context, "Context is limited to available evidence"),
-        VideoCard("FACT CHECK", "Claim ko verify karna zaroori hai", caveat, evidence_note[:180] or "No additional evidence note supplied"),
-        VideoCard("SOURCES MATTER", "Research first. Hype later.", f"{len(source_urls)} source link(s) attached to this video package.", "Check the source notes before publishing"),
+        VideoCard("CRICKET STORY", title, hook, "Cricket Media | Research-led"),
+        VideoCard("THE SCORE", detail_line, entity_line, "Data: Cricsheet.org"),
+        VideoCard("MATCH CONTEXT", context, "Historical archive entry", "Not live match information"),
+        VideoCard("RECORD CHECK", "Sample data, not a world record", caveat, evidence_note[:180] or "No additional evidence note supplied"),
+        VideoCard("DATA SOURCE", "Cricsheet.org", f"{len(source_urls)} source link(s) attached.", "ODC-BY 1.0 attribution included in source notes"),
     )
     return ShortPackage(title, narration, cards, source_urls, evidence_kind)
 
