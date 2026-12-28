@@ -368,8 +368,8 @@ def burn_in_subtitles(
 def _read_srt_cues(source: str) -> list[tuple[float, float, str]]:
     import re
     pattern = re.compile(
-        r"\\d+\\s*\\n(\\d{2}:\\d{2}:\\d{2},\\d{3})\\s+-->\\s+"
-        r"(\\d{2}:\\d{2}:\\d{2},\\d{3})\\s*\\n(.+?)(?=\\n\\s*\\n|\\Z)",
+        r"\d+\s*\n(\d{2}:\d{2}:\d{2},\d{3})\s+-->\s+"
+        r"(\d{2}:\d{2}:\d{2},\d{3})\s*\n(.+?)(?=\n\s*\n|\Z)",
         re.DOTALL,
     )
     def seconds(timestamp: str) -> float:
