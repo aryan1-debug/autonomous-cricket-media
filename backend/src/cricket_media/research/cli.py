@@ -127,6 +127,7 @@ def main(argv: list[str] | None = None) -> int:
         OSError,
         ValueError,
         zipfile.BadZipFile,
+        RuntimeError,
     ) as exc:
         print(f"Research command failed: {exc}", file=sys.stderr)
         return 2
