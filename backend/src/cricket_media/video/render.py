@@ -39,6 +39,7 @@ def render_video(
     height: int = 720,
     fps: int = 24,
     seconds_per_card: int = 3,
+    audio_path: str | Path | None = None,
 ) -> Path:
     if not cards:
         raise ValueError("At least one video card is required.")
@@ -48,7 +49,7 @@ def render_video(
         width < 320
         or height < 180
         or width > 1920
-        or height > 1080
+        or height > 1920
         or width % 2
         or height % 2
     ):
@@ -66,6 +67,9 @@ def render_video(
     if destination.exists():
         raise FileExistsError(f"Refusing to overwrite existing video: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
+
+    if audio_path is not None and not Path(audio_path).is_file():
+        raise FileNotFoundError(f"Voiceover audio does not exist: {audio_path}")
 
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     with tempfile.TemporaryDirectory(prefix="cricket-video-") as workdir:
@@ -99,13 +103,14 @@ def render_video(
                 "-i",
                 str(frame_path),
             ])
+        if audio_path is not None:
+            command.extend(["-i", str(audio_path)])
         command.extend(
             [
                 "-filter_complex",
                 ";".join(filter_parts),
                 "-map",
                 "[outv]",
-                "-an",
                 "-c:v",
                 "libx264",
                 "-preset",
@@ -116,9 +121,13 @@ def render_video(
                 "1",
                 "-movflags",
                 "+faststart",
-                str(destination),
             ]
         )
+        if audio_path is not None:
+            command.extend(["-map", f"{len(frame_paths)}:a:0", "-c:a", "aac", "-b:a", "128k", "-shortest"])
+        else:
+            command.append("-an")
+        command.append(str(destination))
         result = subprocess.run(
             command,
             capture_output=True,
@@ -155,6 +164,22 @@ def render_video(
         if not destination.is_file() or destination.stat().st_size < 1024:
             raise RuntimeError("FFmpeg produced an empty or incomplete MP4.")
 
+    return destination
+
+
+
+def render_thumbnail(card: VideoCard, output_path: str | Path) -> Path:
+    destination = Path(output_path)
+    if destination.suffix.casefold() not in {".jpg", ".jpeg"}:
+        raise ValueError("Thumbnail output path must use .jpg or .jpeg.")
+    if destination.exists():
+        raise FileExistsError(f"Refusing to overwrite existing thumbnail: {destination}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="cricket-thumbnail-") as workdir:
+        frame = Path(workdir) / "thumbnail.png"
+        _render_card(card, frame, 1280, 720)
+        with Image.open(frame) as image:
+            image.convert("RGB").save(destination, format="JPEG", quality=90, optimize=True)
     return destination
 
 
