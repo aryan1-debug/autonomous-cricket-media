@@ -119,3 +119,25 @@ News/trend scores use fixed weights: recency 25, cross-source corroboration 20, 
 - Local research data, reports, and `.env` are ignored by Git. Cloud SQLite state is stored only as an encrypted Actions artifact.
 
 See [API_COSTS.md](./API_COSTS.md) for the zero-budget source and cost policy.
+
+
+## Daily YouTube publishing (OAuth)
+
+The scheduled workflow can publish the rendered Short to the channel authorized by the OAuth grant. It publishes **publicly** when all three GitHub Actions secrets below are configured. Without them, it safely keeps the output as a review artifact and does not upload.
+
+1. In Google Cloud Console, select/create a project, enable **YouTube Data API v3**, and configure the OAuth consent screen. Add the channel owner's Google account as a test user if the app is in Testing.
+2. Create an OAuth client ID of type **Desktop app** and download its JSON file to your own computer as `client_secrets.json`. Never commit or share this file.
+3. From the repository's `backend` directory, install the optional publishing dependencies and run the one-time local consent helper:
+   ```powershell
+   python -m pip install -e ".[publish]"
+   python scripts/youtube_oauth_setup.py --client-secrets client_secrets.json
+   ```
+   A browser window opens for Google consent. Sign in with the Google account that owns the target YouTube channel and approve the YouTube upload permission. The helper prints a refresh token locally.
+4. In GitHub, open **Settings → Secrets and variables → Actions → New repository secret** and add:
+   - `YOUTUBE_CLIENT_ID` — OAuth Desktop client ID
+   - `YOUTUBE_CLIENT_SECRET` — OAuth Desktop client secret
+   - `YOUTUBE_REFRESH_TOKEN` — refresh token printed by the local helper
+
+The workflow runs on its daily schedule (03:07 Asia/Kolkata) and uploads one public Short after video QA succeeds. You can also trigger it with **Actions → Cricket daily research → Run workflow**. A manual run also publishes publicly once credentials are configured. Review the channel/account carefully before enabling this.
+
+**Important OAuth note:** Google OAuth apps left in External / Testing mode can issue refresh tokens that expire after 7 days. For uninterrupted daily automation, configure the consent screen and publishing status according to Google's current verification requirements; do not assume a test-mode token is permanent. Refresh tokens are credentials—keep them only in GitHub Secrets and never paste them into chat, issues, logs, or source code. YouTube API quota and upload policies still apply.
