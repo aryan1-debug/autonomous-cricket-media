@@ -124,7 +124,7 @@ def render_video(
             ]
         )
         if audio_path is not None:
-            command.extend(["-map", f"{len(frame_paths)}:a:0", "-c:a", "aac", "-b:a", "128k", "-shortest"])
+            command.extend(["-map", f"{len(frame_paths)}:a:0", "-af", "apad", "-c:a", "aac", "-b:a", "128k", "-shortest"])
         else:
             command.append("-an")
         command.append(str(destination))
