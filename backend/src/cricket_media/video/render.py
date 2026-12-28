@@ -89,53 +89,53 @@ def render_video(
             frame_paths.append(frame_path)
 
         transition = min(0.32, seconds_per_card * 0.22) if len(frame_paths) > 1 else 0.0
-    clip_duration = seconds_per_card + (transition * (len(frame_paths) - 1) / len(frame_paths))
-    filter_parts = []
-    for index in range(len(frame_paths)):
-        filter_parts.append(
-            f"[{index}:v]zoompan=z='min(zoom+0.00065,1.075)':"
-            f"x='iw/2-(iw/zoom/2)+sin(on/48)*iw*0.008':"
-            f"y='ih/2-(ih/zoom/2)+cos(on/57)*ih*0.006':"
-            f"d=1:s={width}x{height}:fps={fps},"
-            f"trim=duration={clip_duration:.3f},setpts=PTS-STARTPTS,"
-            f"setsar=1,format=yuv420p[v{index}]"
+        clip_duration = seconds_per_card + (transition * (len(frame_paths) - 1) / len(frame_paths))
+        filter_parts = []
+        for index in range(len(frame_paths)):
+            filter_parts.append(
+                f"[{index}:v]zoompan=z='min(zoom+0.00065,1.075)':"
+                f"x='iw/2-(iw/zoom/2)+sin(on/48)*iw*0.008':"
+                f"y='ih/2-(ih/zoom/2)+cos(on/57)*ih*0.006':"
+                f"d=1:s={width}x{height}:fps={fps},"
+                f"trim=duration={clip_duration:.3f},setpts=PTS-STARTPTS,"
+                f"setsar=1,format=yuv420p[v{index}]"
+            )
+        previous = "[v0]"
+        for index in range(1, len(frame_paths)):
+            output = f"[xfade{index}]"
+            offset = index * (clip_duration - transition)
+            filter_parts.append(
+                f"{previous}[v{index}]xfade=transition=fade:"
+                f"duration={transition:.3f}:offset={offset:.3f}{output}"
+            )
+            previous = output
+        filter_parts.append(f"{previous}format=yuv420p[outv]")
+        command = [ffmpeg, "-hide_banner", "-loglevel", "error"]
+        for frame_path in frame_paths:
+            command.extend(["-loop", "1", "-framerate", str(fps), "-t", f"{clip_duration:.3f}", "-i", str(frame_path)])
+        if audio_path is not None:
+            command.extend(["-i", str(audio_path)])
+        command.extend([
+            "-filter_complex", ";".join(filter_parts), "-map", "[outv]",
+            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-threads", "2",
+            "-movflags", "+faststart",
+        ])
+        if audio_path is not None:
+            command.extend(["-map", f"{len(frame_paths)}:a:0", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,apad", "-c:a", "aac", "-b:a", "192k", "-shortest"])
+        else:
+            command.append("-an")
+        command.append(str(destination))
+        result = subprocess.run(command, capture_output=True, text=True, timeout=240, check=False)
+        if result.returncode:
+            raise RuntimeError(f"FFmpeg failed to render video: {result.stderr.strip()}")
+        verify = subprocess.run(
+            [ffmpeg, "-hide_banner", "-loglevel", "error", "-i", str(destination), "-f", "null", "-"],
+            capture_output=True, text=True, timeout=180, check=False,
         )
-    previous = "[v0]"
-    for index in range(1, len(frame_paths)):
-        output = f"[xfade{index}]"
-        offset = index * (clip_duration - transition)
-        filter_parts.append(
-            f"{previous}[v{index}]xfade=transition=fade:"
-            f"duration={transition:.3f}:offset={offset:.3f}{output}"
-        )
-        previous = output
-    filter_parts.append(f"{previous}format=yuv420p[outv]")
-    command = [ffmpeg, "-hide_banner", "-loglevel", "error"]
-    for frame_path in frame_paths:
-        command.extend(["-loop", "1", "-framerate", str(fps), "-t", f"{clip_duration:.3f}", "-i", str(frame_path)])
-    if audio_path is not None:
-        command.extend(["-i", str(audio_path)])
-    command.extend([
-        "-filter_complex", ";".join(filter_parts), "-map", "[outv]",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-threads", "2",
-        "-movflags", "+faststart",
-    ])
-    if audio_path is not None:
-        command.extend(["-map", f"{len(frame_paths)}:a:0", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,apad", "-c:a", "aac", "-b:a", "192k", "-shortest"])
-    else:
-        command.append("-an")
-    command.append(str(destination))
-    result = subprocess.run(command, capture_output=True, text=True, timeout=240, check=False)
-    if result.returncode:
-        raise RuntimeError(f"FFmpeg failed to render video: {result.stderr.strip()}")
-    verify = subprocess.run(
-        [ffmpeg, "-hide_banner", "-loglevel", "error", "-i", str(destination), "-f", "null", "-"],
-        capture_output=True, text=True, timeout=180, check=False,
-    )
-    if verify.returncode:
-        raise RuntimeError(f"Rendered video failed decoding: {verify.stderr.strip()}")
-    if not destination.is_file() or destination.stat().st_size < 1024:
-        raise RuntimeError("FFmpeg produced an empty or incomplete MP4.")
+        if verify.returncode:
+            raise RuntimeError(f"Rendered video failed decoding: {verify.stderr.strip()}")
+        if not destination.is_file() or destination.stat().st_size < 1024:
+            raise RuntimeError("FFmpeg produced an empty or incomplete MP4.")
     return destination
 
 
