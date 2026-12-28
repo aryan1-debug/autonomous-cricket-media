@@ -94,14 +94,22 @@ def package_opportunity(row: Any) -> ShortPackage:
         spoken_runs = _devanagari_number(runs)
         spoken_wickets = _devanagari_number(wickets)
         spoken_date = _hindi_date(match_date)
+        spoken_format = {
+            "multi-day": "मल्टी-डे",
+            "one-day": "वनडे",
+            "T20": "टी-२०",
+            "ODI": "वनडे",
+            "Test": "टेस्ट",
+        }.get(format_label, format_label)
         narration = (
-            f"{spoken_runs} रन! एक ही पारी में इतने रन किस टीम ने बनाए? "
-            f"{spoken_team} ने {spoken_opponent} के खिलाफ {spoken_runs} रन बनाए। "
-            f"क्रिकशीट के ऐतिहासिक रिकॉर्ड के मुताबिक, {spoken_date} को इस टीम ने "
-            f"{spoken_runs} रन बनाए और {spoken_wickets} विकेट गंवाए। "
-            "ध्यान रहे, यह पुराना ऐतिहासिक डेटा है, लाइव स्कोर नहीं। "
-            "और यह अपने आप में विश्व रिकॉर्ड होने का दावा भी नहीं है। "
-            "ऐसे ही क्रिकेट के आंकड़ों को समझने के लिए जुड़े रहिए।"
+            f"ज़रा सोचिए, एक पारी में {spoken_runs} रन! "
+            f"{spoken_team} ने {spoken_opponent} के खिलाफ यह स्कोर बनाया। "
+            f"क्रिकशीट के ऐतिहासिक रिकॉर्ड के मुताबिक, {spoken_date} को इस "
+            f"{spoken_format} मैच में टीम ने {spoken_runs} रन बनाए और "
+            f"{spoken_wickets} विकेट गंवाए। "
+            "ध्यान रहे, यह ऐतिहासिक डेटा है, लाइव स्कोर नहीं। "
+            "इसे विश्व रिकॉर्ड समझना सही नहीं होगा। "
+            "ऐसे ही क्रिकेट के आंकड़ों को आसान भाषा में समझने के लिए जुड़े रहिए।"
         )
     else:
         narration = (
@@ -313,5 +321,11 @@ def _team_name_hindi(value: str) -> str:
         "Bangladesh": "बांग्लादेश", "West Indies": "वेस्ट इंडीज",
         "Afghanistan": "अफ़ग़ानिस्तान", "Zimbabwe": "ज़िम्बाब्वे",
         "Ireland": "आयरलैंड", "Netherlands": "नीदरलैंड",
+        "Central Stags": "सेंट्रल स्टैग्स", "Otago Volts": "ओटागो वोल्ट्स",
+        "Auckland Aces": "ऑकलैंड एसेस", "Canterbury": "कैंटरबरी",
+        "Wellington": "वेलिंगटन", "Northern Districts": "नॉर्दर्न डिस्ट्रिक्ट्स",
+        "Chennai Super Kings": "चेन्नई सुपर किंग्स",
+        "Mumbai Indians": "मुंबई इंडियंस",
+        "Royal Challengers Bengaluru": "रॉयल चैलेंजर्स बेंगलुरु",
     }
     return known.get(value, value)
