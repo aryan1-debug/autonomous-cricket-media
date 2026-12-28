@@ -11,6 +11,12 @@ def sample_row():
         "category": "statistics",
         "evidence_kind": "historical",
         "evidence_note": "Historical Cricsheet archive only; not a world record.",
+        "team": "India",
+        "total_runs": 240,
+        "wickets": 4,
+        "match_date": "2026-01-01",
+        "innings_number": 1,
+        "match_type": "T20",
         "entities_json": json.dumps(["India", "Australia"]),
         "source_urls_json": json.dumps(["https://cricsheet.org/"]),
     }
