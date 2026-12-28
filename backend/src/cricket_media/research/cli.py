@@ -73,7 +73,8 @@ def build_parser() -> argparse.ArgumentParser:
     short_parser.add_argument("--date", type=_parse_date, default=date.today())
     short_parser.add_argument("--index", type=int, default=0, help="1-based opportunity rank; 0 selects a date-rotating rank.")
     short_parser.add_argument("--output-dir", default="output/short")
-    short_parser.add_argument("--voice", default="en-in", help="Installed eSpeak voice name.")
+    short_parser.add_argument("--voice", default="en-in", help="Installed eSpeak voice name (used when Piper is not configured).")
+    short_parser.add_argument("--music", help="Optional local, rights-cleared background music file (WAV/MP3/AAC).")
     return parser
 
 
@@ -124,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
                 if selected_index > len(rows):
                     raise ValueError(f"Only {len(rows)} opportunities are available for this date.")
                 print(f"Selected opportunity {selected_index} of {len(rows)} for {args.date.isoformat()}.")
-                paths = produce_short(rows[selected_index - 1], args.output_dir, voice=args.voice)
+                paths = produce_short(rows[selected_index - 1], args.output_dir, voice=args.voice, music_path=args.music)
                 for name, path in paths.items():
                     print(f"{name}: {path.resolve()}")
                 print("Review this MP4 and verify every factual claim before publishing.")
