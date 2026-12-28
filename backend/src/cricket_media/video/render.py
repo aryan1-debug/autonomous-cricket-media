@@ -157,16 +157,16 @@ def _render_card(card: VideoCard, path: Path, width: int, height: int) -> None:
                 source = source.crop((0, top_crop, source.width, top_crop + crop_height))
             image = source.resize((width, height), Image.Resampling.LANCZOS)
         from PIL import ImageEnhance
-        image = ImageEnhance.Brightness(image).enhance(0.43)
+        image = ImageEnhance.Brightness(image).enhance(0.78)
         shade = Image.new("RGB", (width, height), "#071522")
-        image = Image.blend(image, shade, 0.28)
+        image = Image.blend(image, shade, 0.14)
     draw = ImageDraw.Draw(image, "RGBA")
     _draw_stadium(draw, width, height)
     scale = width / 1080
     margin = int(70 * scale)
     panel_top = int(height * 0.075)
     panel_bottom = int(height * 0.925)
-    draw.rounded_rectangle((margin, panel_top, width - margin, panel_bottom), radius=int(30 * scale), fill=(5, 17, 29, 178), outline=(75, 224, 173, 255), width=max(2, int(3 * scale)))
+    draw.rounded_rectangle((margin, panel_top, width - margin, panel_bottom), radius=int(30 * scale), fill=(5, 17, 29, 142), outline=(75, 224, 173, 255), width=max(2, int(3 * scale)))
     portrait = height > width
     font_title = _font((56 if portrait else 34) * scale, bold=True)
     font_body = _font((26 if portrait else 20) * scale)
@@ -219,12 +219,15 @@ def _draw_visual(draw: ImageDraw.ImageDraw, width: int, height: int, top: int, b
         _draw_timeline(draw, width, top, bottom, scale)
     elif kind == "field":
         _draw_field(draw, width, top, bottom, scale)
+    elif kind == "stadium":
+        if not card.image_path:
+            _draw_batter(draw, cx, top, bottom, scale)
     else:
         _draw_batter(draw, cx, top, bottom, scale)
     # Broadcast-style corner labels make each card feel like a segment, not a static slide.
     draw.rounded_rectangle((int(width * .73), top + 8, int(width * .91), top + int(42 * scale)), radius=10, fill="#4be0ad")
     label_font = _font(15 * scale, bold=True)
-    draw.text((int(width * .755), top + int(14 * scale)), "CRICKET • LIVE GRAPHIC", font=label_font, fill="#06251f")
+    draw.text((int(width * .755), top + int(14 * scale)), "CRICKET • DATA STORY", font=label_font, fill="#06251f")
 
 
 def _draw_batter(draw: ImageDraw.ImageDraw, cx: int, top: int, bottom: int, scale: float) -> None:
