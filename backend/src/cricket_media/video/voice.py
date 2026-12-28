@@ -29,14 +29,6 @@ def synthesize_voiceover(
     piper_executable = shutil.which("piper")
     if piper_executable and piper_model and Path(piper_model).is_file():
         command = [piper_executable, "--model", piper_model, "--output_file", str(destination)]
-        length_scale = os.environ.get("PIPER_LENGTH_SCALE", "1.08").strip()
-        try:
-            scale = float(length_scale)
-        except ValueError as exc:
-            raise ValueError("PIPER_LENGTH_SCALE must be a number.") from exc
-        if not 0.75 <= scale <= 1.35:
-            raise ValueError("PIPER_LENGTH_SCALE must be between 0.75 and 1.35.")
-        command.extend(["--length_scale", str(scale)])
         result = subprocess.run(
             command, input=cleaned, capture_output=True, text=True,
             timeout=240, check=False,
