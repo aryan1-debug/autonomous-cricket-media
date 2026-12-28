@@ -201,8 +201,8 @@ def _draw_visual(draw: ImageDraw.ImageDraw, width: int, height: int, top: int, b
     kind = card.visual_type
     if kind == "scoreboard":
         _draw_scoreboard(draw, width, top, bottom, card, scale)
-    elif kind == "chart":
-        _draw_chart(draw, width, top, bottom, card, scale)
+    elif kind == "timeline":
+        _draw_timeline(draw, width, top, bottom, scale)
     elif kind == "field":
         _draw_field(draw, width, top, bottom, scale)
     else:
@@ -242,18 +242,19 @@ def _draw_scoreboard(draw: ImageDraw.ImageDraw, width: int, top: int, bottom: in
     draw.text((left+int(35*scale), bottom-int(85*scale)), "MATCH DATA  •  SCORE BREAKDOWN", font=_font(19*scale,bold=True), fill="#4be0ad")
 
 
-def _draw_chart(draw: ImageDraw.ImageDraw, width: int, top: int, bottom: int, card: VideoCard, scale: float) -> None:
-    left, right = int(width*.17), int(width*.83)
-    base = bottom-int(38*scale)
-    draw.line((left, top+int(30*scale), left, base, right, base), fill="#7f9cae", width=max(2,int(3*scale)))
-    heights = [0.38,0.62,0.86,0.53,0.73]
-    labels = ["1","2","3","4","5"]
-    bar_w = int((right-left)*.105)
-    for i, frac in enumerate(heights):
-        x = left+int((right-left)*(.08+i*.19))
-        y = base-int((base-top)*frac)
-        draw.rounded_rectangle((x,y,x+bar_w,base), radius=int(10*scale), fill=("#4be0ad" if i==2 else "#277d86"))
-        draw.text((x+bar_w//3,base+int(8*scale)),labels[i],font=_font(17*scale),fill="#d9e9ee")
+def _draw_timeline(draw: ImageDraw.ImageDraw, width: int, top: int, bottom: int, scale: float) -> None:
+    labels = ("SOURCE", "SCORE", "CONTEXT", "CHECK")
+    left, right = int(width * .16), int(width * .84)
+    center_y = (top + bottom) // 2
+    gap = (right - left) // (len(labels) - 1)
+    node_radius = int(24 * scale)
+    draw.line((left, center_y, right, center_y), fill="#4be0ad", width=max(3, int(5 * scale)))
+    for index, label in enumerate(labels):
+        x = left + index * gap
+        draw.ellipse((x-node_radius, center_y-node_radius, x+node_radius, center_y+node_radius), fill="#4be0ad", outline="#e8fff5", width=max(2, int(3*scale)))
+        font = _font(16 * scale, bold=True)
+        bounds = draw.textbbox((0, 0), label, font=font)
+        draw.text((x-(bounds[2]-bounds[0])//2, center_y+node_radius+int(22*scale)), label, font=font, fill="#eaf5f5")
 
 
 def _draw_field(draw: ImageDraw.ImageDraw, width: int, top: int, bottom: int, scale: float) -> None:
