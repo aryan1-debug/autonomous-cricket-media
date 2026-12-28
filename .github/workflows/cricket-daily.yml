@@ -122,8 +122,8 @@ jobs:
           test -s output/short/review-package.zip
           unzip -t output/short/review-package.zip
           grep -q "ODC-BY 1.0" output/short/script.md
-          grep -q "live score nahi" output/short/script.md
-          grep -q "Cricsheet archive ke mutabik" output/short/script.md
+          grep -q "लाइव स्कोर नहीं" output/short/script.md
+          grep -q "क्रिकशीट के ऐतिहासिक रिकॉर्ड" output/short/script.md
           video_size="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 output/short/cricket-short.mp4)"
           audio_codec="$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of default=noprint_wrappers=1:nokey=1 output/short/cricket-short.mp4)"
           duration="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/short/cricket-short.mp4)"
