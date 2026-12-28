@@ -45,7 +45,7 @@ def package_opportunity(row: Any) -> ShortPackage:
     if evidence_kind == "historical":
         match_details = re.fullmatch(
             r"Historical (?P<match_type>.+?) innings: (?P<team>.+?) scored "
-            r"(?P<runs>\\d+) against (?P<opponent>.+)",
+            r"(?P<runs>\d+) against (?P<opponent>.+)",
             title,
         )
         if match_details is None:
@@ -54,7 +54,7 @@ def package_opportunity(row: Any) -> ShortPackage:
         opponent = match_details.group("opponent")
         runs = int(match_details.group("runs"))
         match_type = match_details.group("match_type").upper()
-        date_match = re.search(r"match date (\\d{4}-\\d{2}-\\d{2})", evidence_note)
+        date_match = re.search(r"match date (\d{4}-\d{2}-\d{2})", evidence_note)
         if date_match is None:
             raise ValueError("Historical opportunity is missing its match date evidence.")
         match_date = date_match.group(1)
