@@ -168,7 +168,7 @@ def _render_card(card: VideoCard, path: Path, width: int, height: int) -> None:
     panel_bottom = int(height * 0.925)
     draw.rounded_rectangle((margin, panel_top, width - margin, panel_bottom), radius=int(30 * scale), fill=(5, 17, 29, 178), outline=(75, 224, 173, 255), width=max(2, int(3 * scale)))
     portrait = height > width
-    font_title = _font((56 if portrait else 40) * scale, bold=True)
+    font_title = _font((56 if portrait else 34) * scale, bold=True)
     font_body = _font((26 if portrait else 20) * scale)
     font_eyebrow = _font(20 * scale, bold=True)
     font_footer = _font(15 * scale)
@@ -179,9 +179,9 @@ def _render_card(card: VideoCard, path: Path, width: int, height: int) -> None:
 
     # Main title is deliberately constrained to the upper third; the lower half is a real graphic.
     title_lines = _wrap_text(draw, card.title, font_title, width - 2 * margin - int(84 * scale))
-    for line in title_lines[:(3 if portrait else 2)]:
+    for line in title_lines[:3]:
         draw.text((x, y), line, font=font_title, fill="#ffffff")
-        y += int(76 * scale)
+        y += int((68 if portrait else 42) * scale)
 
     visual_top = max(y + int(16 * scale), int(height * (0.40 if portrait else 0.43)))
     visual_bottom = int(height * (0.80 if portrait else 0.78))
