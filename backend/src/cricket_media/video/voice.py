@@ -51,7 +51,7 @@ def synthesize_voiceover(
                     temporary_wav.replace(destination)
                     _record_engine(
                         destination,
-                        "Mithi v1 Edge Satvik Hindi voice | Apache-2.0 | https://huggingface.co/Oomni/mithi-v1-edge",
+                        "Mithi v2 Flash Satvik Hindi voice | Apache-2.0 | https://huggingface.co/Oomni/mithi-v2-flash",
                     )
                     return destination
             detail = result.stderr.strip() or result.stdout.strip() or "Mithi produced invalid audio."
