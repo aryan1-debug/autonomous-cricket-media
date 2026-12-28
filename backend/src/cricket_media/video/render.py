@@ -8,18 +8,34 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 FONT_PATH_CANDIDATES = {
-    False: (
-        Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"),
-        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
-        Path("C:/Windows/Fonts/arial.ttf"),
-        Path("/System/Library/Fonts/Supplemental/Arial.ttf"),
-    ),
-    True: (
-        Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"),
-        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
-        Path("C:/Windows/Fonts/arialbd.ttf"),
-        Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
-    ),
+    "latin": {
+        False: (
+            Path("/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"),
+            Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+            Path("C:/Windows/Fonts/arial.ttf"),
+            Path("/System/Library/Fonts/Supplemental/Arial.ttf"),
+        ),
+        True: (
+            Path("/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"),
+            Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+            Path("C:/Windows/Fonts/arialbd.ttf"),
+            Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
+        ),
+    },
+    "devanagari": {
+        False: (
+            Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"),
+            Path("/usr/share/fonts/truetype/noto/NotoSansDevanagariUI-Regular.ttf"),
+            Path("C:/Windows/Fonts/Nirmala.ttf"),
+            Path("C:/Windows/Fonts/mangal.ttf"),
+        ),
+        True: (
+            Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"),
+            Path("/usr/share/fonts/truetype/noto/NotoSansDevanagariUI-Bold.ttf"),
+            Path("C:/Windows/Fonts/NirmalaB.ttf"),
+            Path("C:/Windows/Fonts/mangal.ttf"),
+        ),
+    },
 }
 
 
@@ -151,10 +167,11 @@ def _render_card(card: VideoCard, path: Path, width: int, height: int) -> None:
     panel_top = int(height * 0.075)
     panel_bottom = int(height * 0.925)
     draw.rounded_rectangle((margin, panel_top, width - margin, panel_bottom), radius=int(30 * scale), fill=(5, 17, 29, 178), outline=(75, 224, 173, 255), width=max(2, int(3 * scale)))
-    font_title = _font(64 * scale, bold=True)
-    font_body = _font(31 * scale)
-    font_eyebrow = _font(22 * scale, bold=True)
-    font_footer = _font(17 * scale)
+    portrait = height > width
+    font_title = _font((56 if portrait else 40) * scale, bold=True)
+    font_body = _font((26 if portrait else 20) * scale)
+    font_eyebrow = _font(20 * scale, bold=True)
+    font_footer = _font(15 * scale)
     x = margin + int(42 * scale)
     y = panel_top + int(38 * scale)
     draw.text((x, y), card.eyebrow.upper(), font=font_eyebrow, fill="#4be0ad")
@@ -162,21 +179,18 @@ def _render_card(card: VideoCard, path: Path, width: int, height: int) -> None:
 
     # Main title is deliberately constrained to the upper third; the lower half is a real graphic.
     title_lines = _wrap_text(draw, card.title, font_title, width - 2 * margin - int(84 * scale))
-    for line in title_lines[:3]:
+    for line in title_lines[:(3 if portrait else 2)]:
         draw.text((x, y), line, font=font_title, fill="#ffffff")
         y += int(76 * scale)
 
-    visual_top = max(y + int(16 * scale), int(height * 0.39))
-    visual_bottom = int(height * 0.80)
+    visual_top = max(y + int(16 * scale), int(height * (0.40 if portrait else 0.43)))
+    visual_bottom = int(height * (0.80 if portrait else 0.78))
     _draw_visual(draw, width, height, visual_top, visual_bottom, card, scale)
 
-    body_lines = _wrap_text(draw, card.body, font_body, width - 2 * margin - int(84 * scale))
-    body_y = int(height * 0.815)
-    for line in body_lines[:2]:
-        draw.text((x, body_y), line, font=font_body, fill="#c6d7e3")
-        body_y += int(40 * scale)
-    if card.footer:
-        draw.text((x, panel_bottom - int(32 * scale)), card.footer[:100], font=font_footer, fill="#83a2b6")
+    # Spoken copy is carried by timed subtitles in portrait videos; do not duplicate it
+    # underneath the caption track. Landscape thumbnails keep the layout uncluttered too.
+    if not portrait and card.footer:
+        draw.text((x, panel_bottom - int(28 * scale)), card.footer[:70], font=font_footer, fill="#83a2b6")
     image.save(path, format="PNG", optimize=True)
 
 
@@ -269,12 +283,19 @@ def _draw_field(draw: ImageDraw.ImageDraw, width: int, top: int, bottom: int, sc
     draw.ellipse((cx-12,cy-12,cx+12,cy+12),fill="#f16b5b")
 
 
-def _font(size: float, *, bold: bool = False) -> ImageFont.FreeTypeFont:
-    for font_path in FONT_PATH_CANDIDATES[bold]:
+def _font(
+    size: float,
+    *,
+    bold: bool = False,
+    devanagari: bool = False,
+) -> ImageFont.FreeTypeFont:
+    family = "devanagari" if devanagari else "latin"
+    candidates = FONT_PATH_CANDIDATES[family][bold]
+    for font_path in candidates:
         if font_path.is_file():
             return ImageFont.truetype(str(font_path), max(12, round(size)))
-    checked_paths = ", ".join(str(path) for path in FONT_PATH_CANDIDATES[bold])
-    raise FileNotFoundError(f"No compatible {'bold' if bold else 'regular'} display font found; checked: {checked_paths}")
+    checked_paths = ", ".join(str(path) for path in candidates)
+    raise FileNotFoundError(f"No compatible {family} {'bold' if bold else 'regular'} font found; checked: {checked_paths}")
 
 
 def _wrap_text(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont | ImageFont.ImageFont, max_width: int) -> list[str]:
@@ -321,7 +342,7 @@ def burn_in_subtitles(
             overlay_path = Path(workdir) / f"caption-{index:03}.png"
             overlay = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
             draw = ImageDraw.Draw(overlay)
-            font = _font(46, bold=True)
+            font = _font(46, bold=True, devanagari=True)
             max_width = 930
             lines = _wrap_text(draw, text, font, max_width)
             if len(lines) > 2:
