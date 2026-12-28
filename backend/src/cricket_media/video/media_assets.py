@@ -36,7 +36,7 @@ def fetch_cricket_visuals(output_dir: str | Path) -> list[VisualAsset]:
     destination.mkdir(parents=True, exist_ok=True)
     searches = (
         ("cricket stadium", "cricket stadium"),
-        ("cricket batter", "cricket batsman batting"),
+        ("cricket batter", "batsman"),
         ("cricket ball", "cricket ball stumps"),
     )
     assets: list[VisualAsset] = []
