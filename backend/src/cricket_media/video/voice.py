@@ -47,7 +47,9 @@ def synthesize_voiceover(
                     duration = audio.getnframes() / audio.getframerate()
                 if duration >= 1.0:
                     mithi_output.replace(destination)
-                    return destination
+                    _record_engine(destination, "Mithi v1 Edge Satvik Hindi voice | Apache-2.0 | https://huggingface.co/Oomni/mithi-v1-edge")
+                    _record_engine(destination, f"eSpeak voice {voice}; offline synthetic speech")
+    return destination
             except (wave.Error, OSError):
                 pass
         detail = result.stderr.strip() or result.stdout.strip() or "Mithi produced invalid audio."
@@ -93,6 +95,7 @@ def synthesize_voiceover(
                         with wave.open(str(destination), "rb") as audio:
                             if audio.getnframes() / audio.getframerate() >= 1.0:
                                 temporary_mp3.unlink(missing_ok=True)
+                                _record_engine(destination, f"Microsoft Edge neural TTS {edge_voice} via edge-tts; online service")
                                 return destination
                     detail = conversion.stderr.strip() or "converted WAV failed validation"
                 finally:
@@ -132,6 +135,7 @@ def synthesize_voiceover(
                 if audio.getnframes() / audio.getframerate() < 1.0:
                     raise RuntimeError("gTTS audio is too short to be valid narration.")
             temporary_mp3.unlink(missing_ok=True)
+            _record_engine(destination, "Google Hindi TTS via gTTS; online service")
             return destination
         except Exception as exc:
             temporary_mp3.unlink(missing_ok=True)
@@ -158,6 +162,7 @@ def synthesize_voiceover(
             with wave.open(str(destination), "wb") as wav_file:
                 neural_voice.synthesize_wav(cleaned, wav_file, syn_config=synthesis)
             if destination.is_file() and destination.stat().st_size >= 1024:
+                _record_engine(destination, "Piper voice model; check configured MODEL_CARD for dataset license")
                 return destination
             destination.unlink(missing_ok=True)
             raise RuntimeError("Piper produced an empty WAV file.")
@@ -183,3 +188,8 @@ def synthesize_voiceover(
         detail = result.stderr.strip() or result.stdout.strip()
         raise RuntimeError(f"Offline voice generation failed: {detail or 'no audio output'}")
     return destination
+
+
+def _record_engine(audio_path: Path, description: str) -> None:
+    sidecar = audio_path.with_name("voiceover.engine.txt")
+    sidecar.write_text(description.strip() + "\n", encoding="utf-8")
