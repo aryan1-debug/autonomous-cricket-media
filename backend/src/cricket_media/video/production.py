@@ -9,6 +9,13 @@ from cricket_media.video.render import VideoCard, render_thumbnail, render_video
 from cricket_media.video.voice import synthesize_voiceover
 
 
+CRICSHEET_ATTRIBUTION = (
+    "Data: Cricsheet.org. Match data licensed under the Open Data Commons "
+    "Attribution License (ODC-BY 1.0): "
+    "https://opendatacommons.org/licenses/by/1-0/"
+)
+
+
 @dataclass(frozen=True)
 class ShortPackage:
     title: str
@@ -84,9 +91,14 @@ def write_package_files(package: ShortPackage, output_dir: str | Path) -> dict[s
         "",
         "Note: RSS headlines are leads, not fact-checked claims. Historical archive data is not live data.",
     ]
+    if package.evidence_kind == "historical":
+        script_lines.extend(["", "## Dataset attribution", "", CRICSHEET_ATTRIBUTION])
     script_path.write_text("\n".join(script_lines), encoding="utf-8")
     subtitle_path.write_text(_to_srt(package.narration), encoding="utf-8")
-    sources_path.write_text("\n".join(package.source_urls) + "\n", encoding="utf-8")
+    source_lines = list(package.source_urls)
+    if package.evidence_kind == "historical":
+        source_lines.extend(["", CRICSHEET_ATTRIBUTION])
+    sources_path.write_text("\n".join(source_lines) + "\n", encoding="utf-8")
     return {"script": script_path, "subtitles": subtitle_path, "sources": sources_path}
 
 
