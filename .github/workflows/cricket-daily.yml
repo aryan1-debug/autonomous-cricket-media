@@ -1,6 +1,8 @@
 name: Cricket daily research
 
 on:
+  push:
+    branches: [feat/first-cricket-short-pipeline]
   pull_request:
     branches: [main]
   schedule:
