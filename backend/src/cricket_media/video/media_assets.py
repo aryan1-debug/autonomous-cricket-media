@@ -74,8 +74,9 @@ def _fetch_one(label: str, query: str, output_path: Path) -> VisualAsset | None:
     )
     with urllib.request.urlopen(request, timeout=12) as response:
         payload = json.loads(response.read(2_000_000).decode("utf-8"))
-    pages = payload.get("query", {}).get("pages", {})
-    for page in sorted(pages.values(), key=lambda item: item.get("index", 999)):
+    raw_pages = payload.get("query", {}).get("pages", [])
+    pages = list(raw_pages.values()) if isinstance(raw_pages, dict) else list(raw_pages or [])
+    for page in sorted(pages, key=lambda item: item.get("index", 999)):
         info = (page.get("imageinfo") or [{}])[0]
         metadata = info.get("extmetadata") or {}
         license_name = _clean(metadata.get("LicenseShortName", {}).get("value", ""))
