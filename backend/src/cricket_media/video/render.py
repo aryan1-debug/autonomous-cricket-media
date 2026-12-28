@@ -88,29 +88,43 @@ def render_video(
             _render_card(card, frame_path, width, height)
             frame_paths.append(frame_path)
 
-        filter_parts = []
-        for index in range(len(frame_paths)):
-            filter_parts.append(
-                f"[{index}:v]trim=duration={seconds_per_card:.3f},setpts=PTS-STARTPTS,"
-                f"fps={fps},scale={width}:{height},setsar=1,format=yuv420p[v{index}]"
-            )
-        inputs = "".join(f"[v{index}]" for index in range(len(frame_paths)))
-        filter_parts.append(f"{inputs}concat=n={len(frame_paths)}:v=1:a=0[outv]")
-        command = [ffmpeg, "-hide_banner", "-loglevel", "error"]
-        for frame_path in frame_paths:
-            command.extend(["-loop", "1", "-framerate", str(fps), "-t", f"{seconds_per_card:.3f}", "-i", str(frame_path)])
-        if audio_path is not None:
-            command.extend(["-i", str(audio_path)])
-        command.extend([
-            "-filter_complex", ";".join(filter_parts), "-map", "[outv]",
-            "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-threads", "2",
-            "-movflags", "+faststart",
-        ])
-        if audio_path is not None:
-            command.extend(["-map", f"{len(frame_paths)}:a:0", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,apad", "-c:a", "aac", "-b:a", "192k", "-shortest"])
-        else:
-            command.append("-an")
-        command.append(str(destination))
+        transition = min(0.32, seconds_per_card * 0.22) if len(frame_paths) > 1 else 0.0
+    clip_duration = seconds_per_card + (transition * (len(frame_paths) - 1) / len(frame_paths))
+    filter_parts = []
+    for index in range(len(frame_paths)):
+        filter_parts.append(
+            f"[{index}:v]zoompan=z='min(zoom+0.00065,1.075)':"
+            f"x='iw/2-(iw/zoom/2)+sin(on/48)*iw*0.008':"
+            f"y='ih/2-(ih/zoom/2)+cos(on/57)*ih*0.006':"
+            f"d=1:s={width}x{height}:fps={fps},"
+            f"trim=duration={clip_duration:.3f},setpts=PTS-STARTPTS,"
+            f"setsar=1,format=yuv420p[v{index}]"
+        )
+    previous = "[v0]"
+    for index in range(1, len(frame_paths)):
+        output = f"[xfade{index}]"
+        offset = index * (clip_duration - transition)
+        filter_parts.append(
+            f"{previous}[v{index}]xfade=transition=fade:"
+            f"duration={transition:.3f}:offset={offset:.3f}{output}"
+        )
+        previous = output
+    filter_parts.append(f"{previous}format=yuv420p[outv]")
+    command = [ffmpeg, "-hide_banner", "-loglevel", "error"]
+    for frame_path in frame_paths:
+        command.extend(["-loop", "1", "-framerate", str(fps), "-t", f"{clip_duration:.3f}", "-i", str(frame_path)])
+    if audio_path is not None:
+        command.extend(["-i", str(audio_path)])
+    command.extend([
+        "-filter_complex", ";".join(filter_parts), "-map", "[outv]",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-threads", "2",
+        "-movflags", "+faststart",
+    ])
+    if audio_path is not None:
+        command.extend(["-map", f"{len(frame_paths)}:a:0", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,apad", "-c:a", "aac", "-b:a", "192k", "-shortest"])
+    else:
+        command.append("-an")
+    command.append(str(destination))
         result = subprocess.run(command, capture_output=True, text=True, timeout=240, check=False)
         if result.returncode:
             raise RuntimeError(f"FFmpeg failed to render video: {result.stderr.strip()}")
@@ -161,36 +175,62 @@ def _render_card(card: VideoCard, path: Path, width: int, height: int) -> None:
         shade = Image.new("RGB", (width, height), "#071522")
         image = Image.blend(image, shade, 0.14)
     draw = ImageDraw.Draw(image, "RGBA")
-    _draw_stadium(draw, width, height)
-    scale = width / 1080
-    margin = int(70 * scale)
-    panel_top = int(height * 0.075)
-    panel_bottom = int(height * 0.925)
-    draw.rounded_rectangle((margin, panel_top, width - margin, panel_bottom), radius=int(30 * scale), fill=(5, 17, 29, 142), outline=(75, 224, 173, 255), width=max(2, int(3 * scale)))
     portrait = height > width
-    font_title = _font((56 if portrait else 34) * scale, bold=True)
-    font_body = _font((26 if portrait else 20) * scale)
-    font_eyebrow = _font(20 * scale, bold=True)
-    font_footer = _font(15 * scale)
-    x = margin + int(42 * scale)
-    y = panel_top + int(38 * scale)
-    draw.text((x, y), card.eyebrow.upper(), font=font_eyebrow, fill="#4be0ad")
-    y += int(70 * scale)
+    scale = width / 1080
+    margin = int(64 * scale)
+    panel_top = int(height * 0.055)
+    panel_bottom = int(height * 0.94)
+    has_photo = bool(card.image_path and Path(card.image_path).is_file())
 
-    # Main title is deliberately constrained to the upper third; the lower half is a real graphic.
-    title_lines = _wrap_text(draw, card.title, font_title, width - 2 * margin - int(84 * scale))
-    for line in title_lines[:3]:
-        draw.text((x, y), line, font=font_title, fill="#ffffff")
-        y += int((68 if portrait else 42) * scale)
-
-    visual_top = max(y + int(16 * scale), int(height * (0.40 if portrait else 0.43)))
-    visual_bottom = int(height * (0.80 if portrait else 0.78))
-    _draw_visual(draw, width, height, visual_top, visual_bottom, card, scale)
-
-    # Spoken copy is carried by timed subtitles in portrait videos; do not duplicate it
-    # underneath the caption track. Landscape thumbnails keep the layout uncluttered too.
-    if not portrait and card.footer:
-        draw.text((x, panel_bottom - int(28 * scale)), card.footer[:70], font=font_footer, fill="#83a2b6")
+    if has_photo:
+        # Full-bleed documentary B-roll: preserve the photograph, darken only for legibility.
+        gradient = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        gradient_draw = ImageDraw.Draw(gradient)
+        for row in range(height):
+            progress = row / max(1, height - 1)
+            alpha = int(36 + 174 * (progress ** 1.8))
+            gradient_draw.line((0, row, width, row), fill=(3, 10, 18, alpha))
+        image = Image.alpha_composite(image.convert("RGBA"), gradient)
+        draw = ImageDraw.Draw(image, "RGBA")
+        # Subtle top label and a short editorial accent, not a boxed slideshow card.
+        draw.rounded_rectangle((margin, panel_top, margin + int(14*scale), panel_top + int(42*scale)), radius=6, fill=(75,224,173,255))
+        x = margin + int(32*scale)
+        y = panel_top + int(4*scale)
+        font_eyebrow = _font(19*scale, bold=True)
+        font_title = _font((60 if portrait else 42)*scale, bold=True)
+        font_footer = _font(15*scale)
+        draw.text((x, y), card.eyebrow.upper(), font=font_eyebrow, fill=(255,255,255,245))
+        title_y = int(height * (0.13 if portrait else 0.15))
+        title_lines = _wrap_text(draw, card.title, font_title, width - 2*margin)
+        for line in title_lines[:3]:
+            draw.text((margin+3, title_y+4), line, font=font_title, fill=(0,0,0,205), stroke_width=2, stroke_fill=(0,0,0,180))
+            draw.text((margin, title_y), line, font=font_title, fill=(255,255,255,255), stroke_width=1, stroke_fill=(0,0,0,160))
+            title_y += int((74 if portrait else 50)*scale)
+        visual_top = int(height * (0.43 if portrait else 0.48))
+        visual_bottom = int(height * (0.76 if portrait else 0.78))
+        _draw_visual(draw, width, height, visual_top, visual_bottom, card, scale)
+        if card.footer:
+            draw.text((margin, panel_bottom-int(28*scale)), card.footer[:90], font=font_footer, fill=(225,236,242,230))
+        image = image.convert("RGB")
+    else:
+        _draw_stadium(draw, width, height)
+        draw.rounded_rectangle((margin, panel_top, width - margin, panel_bottom), radius=int(30 * scale), fill=(5, 17, 29, 142), outline=(75, 224, 173, 255), width=max(2, int(3 * scale)))
+        font_title = _font((56 if portrait else 34) * scale, bold=True)
+        font_eyebrow = _font(20 * scale, bold=True)
+        font_footer = _font(15 * scale)
+        x = margin + int(42 * scale)
+        y = panel_top + int(38 * scale)
+        draw.text((x, y), card.eyebrow.upper(), font=font_eyebrow, fill="#4be0ad")
+        y += int(70 * scale)
+        title_lines = _wrap_text(draw, card.title, font_title, width - 2 * margin - int(84 * scale))
+        for line in title_lines[:3]:
+            draw.text((x, y), line, font=font_title, fill="#ffffff")
+            y += int((68 if portrait else 42) * scale)
+        visual_top = max(y + int(16 * scale), int(height * (0.40 if portrait else 0.43)))
+        visual_bottom = int(height * (0.80 if portrait else 0.78))
+        _draw_visual(draw, width, height, visual_top, visual_bottom, card, scale)
+        if not portrait and card.footer:
+            draw.text((x, panel_bottom - int(28 * scale)), card.footer[:70], font=font_footer, fill="#83a2b6")
     image.save(path, format="PNG", optimize=True)
 
 
