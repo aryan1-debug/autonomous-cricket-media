@@ -96,7 +96,7 @@ jobs:
         env:
           CRICKET_RESEARCH_DATABASE_PATH: data/research.sqlite3
         run: |
-          python -m cricket_media.research.cli make-short --date "$(date -u +%F)" --index 1 --output-dir output/short --voice hi
+          python -m cricket_media.research.cli make-short --date "$(date -u +%F)" --index 0 --output-dir output/short --voice hi
 
       - name: Upload review-ready Short package
         if: success()
