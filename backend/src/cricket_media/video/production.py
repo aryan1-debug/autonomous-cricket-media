@@ -6,6 +6,7 @@ from typing import Any
 
 from PIL import Image
 
+from cricket_media.video.cinematic import finish_video
 from cricket_media.video.render import VideoCard, render_thumbnail, render_video
 from cricket_media.video.voice import synthesize_voiceover
 
@@ -142,6 +143,7 @@ def produce_short(
     output_dir: str | Path,
     *,
     voice: str = "en-in",
+    music_path: str | Path | None = None,
 ) -> dict[str, Path]:
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
@@ -157,6 +159,11 @@ def produce_short(
         fps=24,
         seconds_per_card=8,
         audio_path=audio_path,
+    )
+    finish_video(
+        video_path,
+        duration_seconds=len(package.cards) * 8,
+        music_path=music_path,
     )
     with Image.open(thumbnail_path) as image:
         if image.size != (1280, 720):

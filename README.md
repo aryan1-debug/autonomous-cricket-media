@@ -71,9 +71,9 @@ After running research and ensuring at least one source-backed opportunity exist
 & '..\\.venv\\Scripts\\python.exe' -m cricket_media.research.cli make-short --date 2026-12-28 --index 1 --output-dir output/short
 ```
 
-This creates a template-based Hinglish script, SRT subtitle file, source list, 9:16 MP4 with original graphics and local eSpeak/eSpeak NG narration, plus a 16:9 thumbnail. Install an offline speech engine and a suitable voice first. The CLI default is `en-in`; use `--voice hi` for a Hindi voice if installed. Voice quality and Hinglish pronunciation depend on the installed voice. No online paid TTS is called.
+This creates a template-based Hinglish script, SRT subtitle file, source list, 9:16 MP4 with original graphics and local eSpeak/eSpeak NG narration, plus a 16:9 thumbnail. Install an offline speech engine and a suitable voice first. The CLI default is `en-in`; use `--voice hi` for a Hindi eSpeak voice if installed. To use Piper instead, set `PIPER_MODEL` to a locally downloaded Piper voice model and install the `piper` executable. Add `--music path\\to\\licensed-track.mp3` to mix a rights-cleared local music track under the narration. Voice quality and Hinglish pronunciation depend on the installed model. No online paid TTS is called.
 
-The video package is a draft. RSS metadata is not fact-checking: verify every factual statement and confirm visual/source rights before publishing. The workflow does not upload to YouTube.
+The video package is a draft. Rendering adds a slow Ken Burns-style camera move and gentle opening/closing fades. Optional background music can be supplied with `--music`; use only audio you have rights to use. Music is mixed quietly and ducked under narration. For local Piper TTS, install Piper and a compatible voice model, then set `PIPER_MODEL` to that model file; otherwise the pipeline falls back to offline eSpeak NG/eSpeak. The workflow does not download voice models or music and keeps the zero-cost eSpeak fallback. RSS metadata is not fact-checking: verify every factual statement and confirm visual/source rights before publishing. The workflow does not upload to YouTube.
 
 ### Historical Cricsheet data
 
