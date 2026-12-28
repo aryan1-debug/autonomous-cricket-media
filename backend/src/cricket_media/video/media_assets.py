@@ -81,24 +81,7 @@ def _fetch_one(label: str, query: str, output_path: Path) -> VisualAsset | None:
         metadata = info.get("extmetadata") or {}
         license_name = _clean(metadata.get("LicenseShortName", {}).get("value", ""))
         license_url = _clean(metadata.get("LicenseUrl", {}).get("value", "")).lower()
-        normalized = license_name.upper().replace("-", " ").strip()
-        # Prefer canonical license URLs and reject NC/ND variants before any broad match.
-        blocked_license = any(token in license_url for token in ("/by-nc", "/by-nd", "/nc-", "/nd-"))
-        reusable_url = any(token in license_url for token in (
-            "creativecommons.org/licenses/by/",
-            "creativecommons.org/licenses/by-sa/",
-            "creativecommons.org/publicdomain/zero/",
-            "creativecommons.org/publicdomain/mark/",
-        ))
-        reusable_name = (
-            normalized == "CC0"
-            or normalized.startswith("CC0 ")
-            or normalized.startswith("CC BY ")
-            or normalized.startswith("CC BY SA ")
-            or normalized.startswith("PUBLIC DOMAIN")
-            or normalized == "PD"
-        )
-        if blocked_license or not (reusable_name or reusable_url):
+        if not _is_reusable_license(license_name, license_url):
             continue
         url = info.get("thumburl") or info.get("url")
         if not url or not url.startswith("https://upload.wikimedia.org/"):
@@ -139,3 +122,33 @@ def _clean(value: str) -> str:
     import re
     from html import unescape
     return re.sub(r"<[^>]+>", " ", unescape(str(value))).replace("\n", " ").strip()
+
+
+
+def _is_reusable_license(license_name: str, license_url: str = "") -> bool:
+    normalized = license_name.upper().replace("-", " ").strip()
+    url = license_url.lower()
+    blocked_name = (
+        "NONCOMMERCIAL" in normalized
+        or "NO DERIVATIVES" in normalized
+        or " NC " in f" {normalized} "
+        or " ND " in f" {normalized} "
+    )
+    blocked_url = any(token in url for token in ("/by-nc", "/by-nd", "/nc-", "/nd-"))
+    if blocked_name or blocked_url:
+        return False
+    reusable_url = any(token in url for token in (
+        "creativecommons.org/licenses/by/",
+        "creativecommons.org/licenses/by-sa/",
+        "creativecommons.org/publicdomain/zero/",
+        "creativecommons.org/publicdomain/mark/",
+    ))
+    reusable_name = (
+        normalized == "CC0"
+        or normalized.startswith("CC0 ")
+        or normalized.startswith("CC BY ")
+        or normalized.startswith("CC BY SA ")
+        or normalized.startswith("PUBLIC DOMAIN")
+        or normalized == "PD"
+    )
+    return reusable_name or reusable_url
