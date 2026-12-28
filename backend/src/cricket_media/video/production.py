@@ -2,7 +2,7 @@ import json
 import re
 import wave
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -10,6 +10,7 @@ from PIL import Image
 
 from cricket_media.video.cinematic import finish_video
 from cricket_media.video.render import VideoCard, render_thumbnail, render_video
+from cricket_media.video.media_assets import VisualAsset, fetch_cricket_visuals
 from cricket_media.video.voice import synthesize_voiceover
 
 
@@ -138,7 +139,7 @@ def write_package_files(
         "",
         f"**Evidence type:** {package.evidence_kind}",
         "",
-        "## Hinglish voiceover",
+        "## Hindi voiceover",
         "",
         package.narration,
         "",
@@ -200,7 +201,7 @@ def produce_short(
     audio_path = synthesize_voiceover(package.narration, destination / "voiceover.wav", voice=voice)
     with wave.open(str(audio_path), "rb") as audio_file:
         audio_duration = audio_file.getnframes() / audio_file.getframerate()
-    paths = write_package_files(package, destination, audio_duration_seconds=audio_duration)
+    paths = write_package_files(package, destination, audio_duration_seconds=audio_duration, visual_assets=visual_assets)
     thumbnail_path = render_thumbnail(package.cards[0], destination / "thumbnail.jpg")
     video_path = render_video(
         package.cards,
