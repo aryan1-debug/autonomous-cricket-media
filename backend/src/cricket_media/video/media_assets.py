@@ -59,26 +59,52 @@ def fetch_cricket_visuals(output_dir: str | Path) -> list[VisualAsset]:
 def _fetch_one(label: str, query: str, output_path: Path, excluded_titles: set[str] | None = None) -> VisualAsset | None:
     params = {
         "action": "query",
-        "generator": "search",
-        "gsrsearch": query,
-        "gsrnamespace": "6",
-        "gsrlimit": "20",
-        "formatversion": "2",
-        "iiextmetadatalanguage": "en",
-        "prop": "imageinfo",
-        "iiprop": "url|extmetadata",
-        "iiurlwidth": "1600",
+        "list": "search",
+        "srsearch": f"filetype:bitmap {query}",
+        "srnamespace": "6",
+        "srlimit": "30",
         "format": "json",
+        "formatversion": "2",
     }
     request = urllib.request.Request(
         API + "?" + urllib.parse.urlencode(params),
         headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
     )
-    with urllib.request.urlopen(request, timeout=12) as response:
+    with urllib.request.urlopen(request, timeout=15) as response:
         payload = json.loads(response.read(2_000_000).decode("utf-8"))
-    raw_pages = payload.get("query", {}).get("pages", [])
-    pages = list(raw_pages.values()) if isinstance(raw_pages, dict) else list(raw_pages or [])
-    print(f"[visuals] Commons returned {len(pages)} results for {label}.")
+    search_results = payload.get("query", {}).get("search", [])
+    if not search_results:
+        # Some Commons search backends do not support filetype:bitmap; retry plain terms.
+        params["srsearch"] = query
+        request = urllib.request.Request(
+            API + "?" + urllib.parse.urlencode(params),
+            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+        )
+        with urllib.request.urlopen(request, timeout=15) as response:
+            payload = json.loads(response.read(2_000_000).decode("utf-8"))
+        search_results = payload.get("query", {}).get("search", [])
+    page_ids = [str(item["pageid"]) for item in search_results if item.get("pageid")]
+    if not page_ids:
+        pages = []
+    else:
+        info_params = {
+            "action": "query",
+            "pageids": "|".join(page_ids),
+            "prop": "imageinfo",
+            "iiprop": "url|extmetadata",
+            "iiurlwidth": "1600",
+            "iiextmetadatalanguage": "en",
+            "format": "json",
+            "formatversion": "2",
+        }
+        info_request = urllib.request.Request(
+            API + "?" + urllib.parse.urlencode(info_params),
+            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+        )
+        with urllib.request.urlopen(info_request, timeout=15) as response:
+            info_payload = json.loads(response.read(3_000_000).decode("utf-8"))
+        pages = info_payload.get("query", {}).get("pages", [])
+    print(f"[visuals] Commons returned {len(pages)} image candidates for {label}.")
     excluded_titles = excluded_titles or set()
     for page in sorted(pages, key=lambda item: item.get("index", 999)):
         if page.get("title") in excluded_titles:
