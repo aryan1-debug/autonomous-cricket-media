@@ -40,21 +40,23 @@ def fetch_cricket_visuals(output_dir: str | Path) -> list[VisualAsset]:
         ("cricket action", "cricket"),
     )
     assets: list[VisualAsset] = []
+    excluded_titles: set[str] = set()
     for index, (label, query) in enumerate(searches):
         try:
-            asset = _fetch_one(label, query, destination / f"commons-{index}.jpg")
+            asset = _fetch_one(label, query, destination / f"commons-{index}.jpg", excluded_titles)
         except Exception as exc:
             print(f"[visuals] Wikimedia search failed for {label}: {type(exc).__name__}: {exc}")
             asset = None
         if asset is not None:
             print(f"[visuals] Added {asset.title} ({asset.license_name})")
             assets.append(asset)
+            excluded_titles.add(asset.title)
         else:
             print(f"[visuals] No reusable Wikimedia image found for {label}; using original graphic fallback.")
     return assets
 
 
-def _fetch_one(label: str, query: str, output_path: Path) -> VisualAsset | None:
+def _fetch_one(label: str, query: str, output_path: Path, excluded_titles: set[str] | None = None) -> VisualAsset | None:
     params = {
         "action": "query",
         "generator": "search",
@@ -77,7 +79,10 @@ def _fetch_one(label: str, query: str, output_path: Path) -> VisualAsset | None:
     raw_pages = payload.get("query", {}).get("pages", [])
     pages = list(raw_pages.values()) if isinstance(raw_pages, dict) else list(raw_pages or [])
     print(f"[visuals] Commons returned {len(pages)} results for {label}.")
+    excluded_titles = excluded_titles or set()
     for page in sorted(pages, key=lambda item: item.get("index", 999)):
+        if page.get("title") in excluded_titles:
+            continue
         info = (page.get("imageinfo") or [{}])[0]
         metadata = info.get("extmetadata") or {}
         license_name = _clean(metadata.get("LicenseShortName", {}).get("value", ""))
