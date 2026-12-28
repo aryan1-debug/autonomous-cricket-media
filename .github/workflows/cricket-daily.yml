@@ -92,12 +92,28 @@ jobs:
       - name: Install free local voice and font packages
         run: |
           sudo apt-get update
-          sudo apt-get install --yes ffmpeg espeak-ng fonts-dejavu-core
+          sudo apt-get install --yes ffmpeg espeak-ng fonts-dejavu-core fonts-noto-core
+          python -m pip install --no-input --index-url https://download.pytorch.org/whl/cpu "torch==2.8.0+cpu"
+          python -m pip install --no-input "transformers>=5.0" "safetensors>=0.4" "sentencepiece>=0.2" "numpy>=1.26" "soundfile>=0.12" "misaki[en]>=0.9.4" "espeakng-loader>=0.2.4" "phonemizer-fork>=3.3.2" "spacy>=3.8" "num2words>=0.5" huggingface_hub edge-tts gTTS
+          python -m spacy download en_core_web_sm
+          hf download Oomni/mithi-v2-flash --local-dir "$RUNNER_TEMP/mithi-v2-flash"
+          test -s "$RUNNER_TEMP/mithi-v2-flash/run.py"
+          test -s "$RUNNER_TEMP/mithi-v2-flash/config.json"
 
       - name: Render review-ready cricket Short
         working-directory: backend
         env:
           CRICKET_RESEARCH_DATABASE_PATH: data/research.sqlite3
+          MITHI_MODEL_DIR: ${{ runner.temp }}/mithi-v2-flash
+          MITHI_VOICE: satvik
+          MITHI_THREADS: "4"
+          MITHI_REQUIRED: "false"
+          EDGE_TTS_VOICE: hi-IN-AaravNeural
+          EDGE_TTS_REQUIRED: "false"
+          GTTS_REQUIRED: "false"
+          GTTS_ENABLED: "true"
+          NO_ESPEAK_FALLBACK: "true"
+          REQUIRE_CRICKET_PHOTOS: "true"
         run: |
           python -m cricket_media.research.cli make-short --date "$(TZ=Asia/Kolkata date +%F)" --index 0 --output-dir output/short --voice hi
 
@@ -112,10 +128,13 @@ jobs:
           test -s output/short/subtitles.srt
           test -s output/short/metadata.json
           test -s output/short/review-package.zip
+          test -n "$(find output/short/assets -type f -name '*.jpg' -print -quit)"
+          grep -q "VISUAL ASSET CREDITS" output/short/sources.txt
           unzip -t output/short/review-package.zip
+          unzip -l output/short/review-package.zip | grep -q "assets/"
           grep -q "ODC-BY 1.0" output/short/script.md
-          grep -q "live score nahi" output/short/script.md
-          grep -q "Cricsheet archive ke mutabik" output/short/script.md
+          grep -q "लाइव स्कोर नहीं" output/short/script.md
+          grep -q "क्रिकशीट के ऐतिहासिक रिकॉर्ड" output/short/script.md
           video_size="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 output/short/cricket-short.mp4)"
           audio_codec="$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of default=noprint_wrappers=1:nokey=1 output/short/cricket-short.mp4)"
           duration="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/short/cricket-short.mp4)"
@@ -136,6 +155,7 @@ jobs:
             backend/output/short/subtitles.srt
             backend/output/short/sources.txt
             backend/output/short/voiceover.wav
+            backend/output/short/voiceover.engine.txt
             backend/output/short/metadata.json
             backend/output/short/review-package.zip
           if-no-files-found: error
@@ -163,4 +183,4 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          printf '%s\n' "Daily research failed. See this Actions run for details; GitHub notification delivery follows the repository owner's notification settings." >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\\n' "Daily research failed. See this Actions run for details; GitHub notification delivery follows the repository owner's notification settings." >> "$GITHUB_STEP_SUMMARY"

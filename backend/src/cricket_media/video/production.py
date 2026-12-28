@@ -1,15 +1,17 @@
+import os
 import json
 import re
 import wave
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from PIL import Image
 
 from cricket_media.video.cinematic import finish_video
-from cricket_media.video.render import VideoCard, render_thumbnail, render_video
+from cricket_media.video.render import VideoCard, burn_in_subtitles, render_thumbnail, render_video
+from cricket_media.video.media_assets import VisualAsset, fetch_cricket_visuals
 from cricket_media.video.voice import synthesize_voiceover
 
 
@@ -87,22 +89,43 @@ def package_opportunity(row: Any) -> ShortPackage:
         caveat = "Yeh news lead hai, independently verified final claim nahi. Publish se pehle fact-check zaroori hai."
         detail_line = f"Category: {category.title()}"
 
-    narration_parts = [
-        hook,
-        title,
-        f"Teams: {entity_line}.",
-        context,
-        caveat,
-        "Source links research notes mein diye gaye hain. Cricket ko samjho, sirf scroll mat karo!",
-    ]
-    narration = " ".join(narration_parts)
+    if evidence_kind == "historical":
+        spoken_team = _team_name_hindi(team)
+        spoken_opponent = _team_name_hindi(opponent)
+        spoken_runs = _devanagari_number(runs)
+        spoken_wickets = _devanagari_number(wickets)
+        spoken_date = _hindi_date(match_date)
+        spoken_format = {
+            "multi-day": "मल्टी-डे",
+            "one-day": "वनडे",
+            "T20": "टी-२०",
+            "ODI": "वनडे",
+            "Test": "टेस्ट",
+        }.get(format_label, format_label)
+        narration = (
+            f"ज़रा सोचिए, एक पारी में {spoken_runs} रन! "
+            f"{spoken_team} ने {spoken_opponent} के खिलाफ यह स्कोर बनाया। "
+            f"क्रिकशीट के ऐतिहासिक रिकॉर्ड के मुताबिक, {spoken_date} को इस "
+            f"{spoken_format} मैच में टीम ने {spoken_runs} रन बनाए और "
+            f"{spoken_wickets} विकेट गंवाए। "
+            "ध्यान रहे, यह ऐतिहासिक डेटा है, लाइव स्कोर नहीं। "
+            "इसे विश्व रिकॉर्ड समझना सही नहीं होगा। "
+            "ऐसे ही क्रिकेट के आंकड़ों को आसान भाषा में समझने के लिए जुड़े रहिए।"
+        )
+    else:
+        narration = (
+            "क्रिकेट की इस खबर पर एक नज़र डालते हैं। "
+            f"यह खबर {category} से जुड़ी है। "
+            "यह शुरुआती रिसर्च है, पक्की और पूरी तरह जाँची हुई जानकारी नहीं। "
+            "वीडियो प्रकाशित करने से पहले सभी दावों की पुष्टि ज़रूरी है।"
+        )
 
     cards = (
-        VideoCard("CRICKET STORY", title, hook, "Cricket Media | Research-led"),
-        VideoCard("THE SCORE", detail_line, entity_line, "Data: Cricsheet.org"),
-        VideoCard("MATCH CONTEXT", context, "Historical archive entry", "Not live match information"),
-        VideoCard("RECORD CHECK", "Sample data, not a world record", caveat, evidence_note[:180] or "No additional evidence note supplied"),
-        VideoCard("DATA SOURCE", "Cricsheet.org", f"{len(source_urls)} source link(s) attached.", "ODC-BY 1.0 attribution included in source notes"),
+        VideoCard("CRICKET STORY", title, hook, "Cricket Media | Research-led", "stadium"),
+        VideoCard("THE SCORE", detail_line, entity_line, "Data: Cricsheet.org", "scoreboard", f"{_devanagari_number(runs)}/{_devanagari_number(wickets)}" if evidence_kind == "historical" else "CRICKET"),
+        VideoCard("FIELD VIEW", "A match is more than a number", "Understand the game behind the score.", "Cricket data visualisation", "field"),
+        VideoCard("EVIDENCE CHECK", "SOURCE / SCORE / CONTEXT", caveat, "Research flow • not a performance ranking", "timeline"),
+        VideoCard("DATA SOURCE", "Cricsheet.org", f"{len(source_urls)} source link(s) attached.", "ODC-BY 1.0 attribution included in source notes", "stadium"),
     )
     return ShortPackage(title, narration, cards, source_urls, evidence_kind)
 
@@ -112,6 +135,7 @@ def write_package_files(
     output_dir: str | Path,
     *,
     audio_duration_seconds: float | None = None,
+    visual_assets: tuple[VisualAsset, ...] = (),
 ) -> dict[str, Path]:
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
@@ -125,7 +149,7 @@ def write_package_files(
         "",
         f"**Evidence type:** {package.evidence_kind}",
         "",
-        "## Hinglish voiceover",
+        "## Hindi voiceover",
         "",
         package.narration,
         "",
@@ -144,6 +168,17 @@ def write_package_files(
     source_lines = list(package.source_urls)
     if package.evidence_kind == "historical":
         source_lines.extend(["", CRICSHEET_ATTRIBUTION])
+    engine_path = destination / "voiceover.engine.txt"
+    if not engine_path.is_file():
+        engine_path.write_text("Provider not recorded.\\n", encoding="utf-8")
+    voice_engine = engine_path.read_text(encoding="utf-8").strip()
+    source_lines.extend(["", "VOICEOVER ENGINE", voice_engine])
+    if visual_assets:
+        source_lines.extend(["", "VISUAL ASSET CREDITS (Wikimedia Commons)"])
+        for asset in visual_assets:
+            source_lines.append(
+                f"{asset.title} | {asset.license_name} | {asset.artist} | {asset.source_url}"
+            )
     sources_path.write_text("\n".join(source_lines) + "\n", encoding="utf-8")
 
     description = (
@@ -163,7 +198,12 @@ def write_package_files(
         "category_id": "17",
         "privacy_status": "private",
         "evidence_kind": package.evidence_kind,
+        "voiceover_engine": voice_engine,
         "source_urls": list(package.source_urls),
+        "visual_assets": [
+            {"title": asset.title, "license": asset.license_name, "artist": asset.artist, "url": asset.source_url}
+            for asset in visual_assets
+        ],
         "disclosure": "Historical archive data; not live score or verified all-time record.",
     }
     metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -172,35 +212,55 @@ def write_package_files(
         "subtitles": subtitle_path,
         "sources": sources_path,
         "metadata": metadata_path,
+        "voice_engine": engine_path,
     }
 
 def produce_short(
     row: Any,
     output_dir: str | Path,
     *,
-    voice: str = "en-in",
+    voice: str = "hi",
     music_path: str | Path | None = None,
 ) -> dict[str, Path]:
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
     package = package_opportunity(row)
+    visual_assets = tuple(fetch_cricket_visuals(destination / "assets"))
+    if os.environ.get("REQUIRE_CRICKET_PHOTOS", "").lower() in {"1", "true", "yes"} and not visual_assets:
+        raise RuntimeError("No reusable cricket photos were fetched; refusing to render a graphics-only Short.")
+    if visual_assets:
+        selected = [
+            visual_assets[0],
+            visual_assets[min(1, len(visual_assets) - 1)],
+            visual_assets[min(1, len(visual_assets) - 1)],
+            visual_assets[min(2, len(visual_assets) - 1)],
+            visual_assets[0],
+        ]
+        cards = tuple(
+            replace(card, image_path=str(asset.path))
+            for card, asset in zip(package.cards, selected)
+        )
+        package = replace(package, cards=cards)
     audio_path = synthesize_voiceover(package.narration, destination / "voiceover.wav", voice=voice)
     with wave.open(str(audio_path), "rb") as audio_file:
         audio_duration = audio_file.getnframes() / audio_file.getframerate()
-    paths = write_package_files(package, destination, audio_duration_seconds=audio_duration)
+    paths = write_package_files(package, destination, audio_duration_seconds=audio_duration, visual_assets=visual_assets)
     thumbnail_path = render_thumbnail(package.cards[0], destination / "thumbnail.jpg")
+    seconds_per_card = max(1.5, audio_duration / len(package.cards))
+    total_duration = len(package.cards) * seconds_per_card
     video_path = render_video(
         package.cards,
         destination / "cricket-short.mp4",
         width=1080,
         height=1920,
         fps=24,
-        seconds_per_card=8,
+        seconds_per_card=seconds_per_card,
         audio_path=audio_path,
     )
+    burn_in_subtitles(video_path, paths["subtitles"], duration_seconds=total_duration)
     finish_video(
         video_path,
-        duration_seconds=len(package.cards) * 8,
+        duration_seconds=total_duration,
         music_path=music_path,
     )
     with Image.open(thumbnail_path) as image:
@@ -215,6 +275,8 @@ def produce_short(
     with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for path in paths.values():
             archive.write(path, arcname=path.name)
+        for asset in visual_assets:
+            archive.write(asset.path, arcname=f"assets/{asset.path.name}")
     paths["review_package"] = archive_path
     return paths
 
@@ -247,3 +309,33 @@ def _timestamp(seconds: float) -> str:
     minutes, remainder = divmod(remainder, 60_000)
     whole_seconds, millis = divmod(remainder, 1000)
     return f"{hours:02}:{minutes:02}:{whole_seconds:02},{millis:03}"
+
+
+
+def _devanagari_number(value: int) -> str:
+    return str(value).translate(str.maketrans("0123456789", "०१२३४५६७८९"))
+
+
+def _hindi_date(value: str) -> str:
+    from datetime import date
+    parsed = date.fromisoformat(value)
+    months = ("जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर")
+    return f"{_devanagari_number(parsed.day)} {months[parsed.month - 1]} {_devanagari_number(parsed.year)}"
+
+
+def _team_name_hindi(value: str) -> str:
+    known = {
+        "India": "भारत", "Australia": "ऑस्ट्रेलिया", "England": "इंग्लैंड",
+        "Pakistan": "पाकिस्तान", "South Africa": "दक्षिण अफ्रीका",
+        "New Zealand": "न्यूज़ीलैंड", "Sri Lanka": "श्रीलंका",
+        "Bangladesh": "बांग्लादेश", "West Indies": "वेस्ट इंडीज",
+        "Afghanistan": "अफ़ग़ानिस्तान", "Zimbabwe": "ज़िम्बाब्वे",
+        "Ireland": "आयरलैंड", "Netherlands": "नीदरलैंड",
+        "Central Stags": "सेंट्रल स्टैग्स", "Otago Volts": "ओटागो वोल्ट्स",
+        "Auckland Aces": "ऑकलैंड एसेस", "Canterbury": "कैंटरबरी",
+        "Wellington": "वेलिंगटन", "Northern Districts": "नॉर्दर्न डिस्ट्रिक्ट्स",
+        "Chennai Super Kings": "चेन्नई सुपर किंग्स",
+        "Mumbai Indians": "मुंबई इंडियंस",
+        "Royal Challengers Bengaluru": "रॉयल चैलेंजर्स बेंगलुरु",
+    }
+    return known.get(value, value)
