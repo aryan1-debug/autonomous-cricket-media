@@ -10,7 +10,7 @@ def finish_video(
     duration_seconds: float,
     music_path: str | Path | None = None,
     music_volume: float = 0.12,
-    fps: int = 30,
+    fps: int = 60,
 ) -> Path:
     """Add restrained camera motion, gentle fades and optional ducked music."""
     video = Path(video_path)
