@@ -41,7 +41,7 @@ def render_video(
     width: int = 1280,
     height: int = 720,
     fps: int = 24,
-    seconds_per_card: int = 3,
+    seconds_per_card: float = 3,
     audio_path: str | Path | None = None,
 ) -> Path:
     if not cards:
@@ -50,7 +50,7 @@ def render_video(
         raise ValueError("A video may contain at most 20 cards.")
     if width < 320 or height < 180 or width > 1920 or height > 1920 or width % 2 or height % 2:
         raise ValueError("Video dimensions must be even and between 320x180 and 1920x1920.")
-    if not 1 <= fps <= 60 or not 1 <= seconds_per_card <= 30:
+    if not 1 <= fps <= 60 or not 1.5 <= seconds_per_card <= 30:
         raise ValueError("Frame rate or card duration is outside safe limits.")
     if len(cards) * seconds_per_card > 300:
         raise ValueError("Total video duration must not exceed five minutes.")
@@ -75,14 +75,14 @@ def render_video(
         filter_parts = []
         for index in range(len(frame_paths)):
             filter_parts.append(
-                f"[{index}:v]trim=duration={seconds_per_card},setpts=PTS-STARTPTS,"
+                f"[{index}:v]trim=duration={seconds_per_card:.3f},setpts=PTS-STARTPTS,"
                 f"fps={fps},scale={width}:{height},setsar=1,format=yuv420p[v{index}]"
             )
         inputs = "".join(f"[v{index}]" for index in range(len(frame_paths)))
         filter_parts.append(f"{inputs}concat=n={len(frame_paths)}:v=1:a=0[outv]")
         command = [ffmpeg, "-hide_banner", "-loglevel", "error"]
         for frame_path in frame_paths:
-            command.extend(["-loop", "1", "-framerate", str(fps), "-t", str(seconds_per_card), "-i", str(frame_path)])
+            command.extend(["-loop", "1", "-framerate", str(fps), "-t", f"{seconds_per_card:.3f}", "-i", str(frame_path)])
         if audio_path is not None:
             command.extend(["-i", str(audio_path)])
         command.extend([
@@ -291,3 +291,95 @@ def _wrap_text(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFon
             current = word
     lines.append(current)
     return lines
+
+
+
+def burn_in_subtitles(
+    video_path: str | Path,
+    subtitle_path: str | Path,
+    *,
+    duration_seconds: float,
+) -> Path:
+    """Burn readable Hindi captions into the video using timed transparent overlays."""
+    video = Path(video_path)
+    subtitle_file = Path(subtitle_path)
+    if not video.is_file() or not subtitle_file.is_file():
+        raise FileNotFoundError("Video and subtitle files must exist before caption rendering.")
+    if duration_seconds <= 0 or duration_seconds > 300:
+        raise ValueError("Caption duration must be between zero and five minutes.")
+
+    cues = _read_srt_cues(subtitle_file.read_text(encoding="utf-8"))
+    if not cues:
+        return video
+    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    temporary = video.with_name(video.stem + ".captioned.mp4")
+    temporary.unlink(missing_ok=True)
+    with tempfile.TemporaryDirectory(prefix="cricket-captions-") as workdir:
+        overlay_paths = []
+        for index, (start, end, text) in enumerate(cues):
+            overlay_path = Path(workdir) / f"caption-{index:03}.png"
+            overlay = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
+            draw = ImageDraw.Draw(overlay)
+            font = _font(46, bold=True)
+            max_width = 930
+            lines = _wrap_text(draw, text, font, max_width)
+            if len(lines) > 2:
+                lines = lines[:2]
+            line_heights = [draw.textbbox((0, 0), line, font=font)[3] for line in lines]
+            text_height = sum(line_heights) + max(0, len(lines)-1) * 12
+            box_top = 1920 - text_height - 260
+            box_bottom = box_top + text_height + 58
+            draw.rounded_rectangle((48, box_top, 1032, box_bottom), radius=28, fill=(4, 17, 27, 218), outline=(75, 224, 173, 255), width=3)
+            y = box_top + 28
+            for line, line_height in zip(lines, line_heights):
+                bounds = draw.textbbox((0, 0), line, font=font)
+                x = (1080 - (bounds[2] - bounds[0])) // 2
+                draw.text((x+2, y+3), line, font=font, fill=(0, 0, 0, 210))
+                draw.text((x, y), line, font=font, fill=(255, 255, 255, 255))
+                y += line_height + 12
+            overlay.save(overlay_path, format="PNG")
+            overlay_paths.append((overlay_path, start, end))
+
+        command = [ffmpeg, "-hide_banner", "-loglevel", "error", "-i", str(video)]
+        for overlay_path, _, _ in overlay_paths:
+            command.extend(["-loop", "1", "-framerate", "24", "-i", str(overlay_path)])
+        filter_parts = []
+        previous = "[0:v]"
+        for index, (_, start, end) in enumerate(overlay_paths, start=1):
+            output = f"[caption{index}]"
+            enable = f"between(t\\,{start:.3f}\\,{end:.3f})"
+            filter_parts.append(f"{previous}[{index}:v]overlay=0:0:enable='{enable}'{output}")
+            previous = output
+        command.extend([
+            "-filter_complex", ";".join(filter_parts),
+            "-map", previous, "-map", "0:a?",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24",
+            "-threads", "1", "-c:a", "copy", "-t", f"{duration_seconds:.3f}",
+            "-movflags", "+faststart", str(temporary),
+        ])
+        result = subprocess.run(command, capture_output=True, text=True, timeout=300, check=False)
+        if result.returncode or not temporary.is_file() or temporary.stat().st_size < 1024:
+            temporary.unlink(missing_ok=True)
+            raise RuntimeError(f"Caption burn-in failed: {result.stderr.strip()}")
+    temporary.replace(video)
+    return video
+
+
+def _read_srt_cues(source: str) -> list[tuple[float, float, str]]:
+    import re
+    pattern = re.compile(
+        r"\\d+\\s*\\n(\\d{2}:\\d{2}:\\d{2},\\d{3})\\s+-->\\s+"
+        r"(\\d{2}:\\d{2}:\\d{2},\\d{3})\\s*\\n(.+?)(?=\\n\\s*\\n|\\Z)",
+        re.DOTALL,
+    )
+    def seconds(timestamp: str) -> float:
+        hours, minutes, remainder = timestamp.split(":")
+        whole, millis = remainder.split(",")
+        return int(hours)*3600 + int(minutes)*60 + int(whole) + int(millis)/1000
+    cues = []
+    for match in pattern.finditer(source.strip()):
+        start, end = seconds(match.group(1)), seconds(match.group(2))
+        text = " ".join(match.group(3).split())
+        if end > start and text:
+            cues.append((start, end, text))
+    return cues
