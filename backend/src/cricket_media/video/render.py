@@ -31,6 +31,7 @@ class VideoCard:
     footer: str = ""
     visual_type: str = "stadium"
     stat_value: str = ""
+    image_path: str = ""
 
 
 def render_video(
@@ -125,13 +126,31 @@ def render_thumbnail(card: VideoCard, output_path: str | Path) -> Path:
 
 def _render_card(card: VideoCard, path: Path, width: int, height: int) -> None:
     image = Image.new("RGB", (width, height), "#071522")
+    if card.image_path and Path(card.image_path).is_file():
+        with Image.open(card.image_path) as source:
+            source = source.convert("RGB")
+            source_ratio = source.width / source.height
+            target_ratio = width / height
+            if source_ratio > target_ratio:
+                crop_width = int(source.height * target_ratio)
+                left = (source.width - crop_width) // 2
+                source = source.crop((left, 0, left + crop_width, source.height))
+            else:
+                crop_height = int(source.width / target_ratio)
+                top_crop = (source.height - crop_height) // 2
+                source = source.crop((0, top_crop, source.width, top_crop + crop_height))
+            image = source.resize((width, height), Image.Resampling.LANCZOS)
+        from PIL import ImageEnhance
+        image = ImageEnhance.Brightness(image).enhance(0.43)
+        shade = Image.new("RGB", (width, height), "#071522")
+        image = Image.blend(image, shade, 0.28)
     draw = ImageDraw.Draw(image)
     _draw_stadium(draw, width, height)
     scale = width / 1080
     margin = int(70 * scale)
     panel_top = int(height * 0.075)
     panel_bottom = int(height * 0.925)
-    draw.rounded_rectangle((margin, panel_top, width - margin, panel_bottom), radius=int(30 * scale), fill="#071522", outline="#4be0ad", width=max(2, int(3 * scale)))
+    draw.rounded_rectangle((margin, panel_top, width - margin, panel_bottom), radius=int(30 * scale), fill="#0b1b28", outline="#4be0ad", width=max(2, int(3 * scale)))
     font_title = _font(64 * scale, bold=True)
     font_body = _font(31 * scale)
     font_eyebrow = _font(22 * scale, bold=True)
