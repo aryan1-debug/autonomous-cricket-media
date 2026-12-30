@@ -32,7 +32,7 @@ class ShortPackage:
 
 
 def package_opportunity(row: Any) -> ShortPackage:
-    """Turn one stored research lead into a cautious, source-attributed short."""
+    """Build a fast, hook-first cricket Short from source-backed match facts."""
     title = str(row["title"]).strip()
     if not title:
         raise ValueError("Research opportunity has no title.")
@@ -50,7 +50,7 @@ def package_opportunity(row: Any) -> ShortPackage:
     if evidence_kind == "historical":
         match_details = re.fullmatch(
             r"Historical (?P<match_type>.+?) innings: (?P<team>.+?) scored "
-            r"(?P<runs>\d+) against (?P<opponent>.+)",
+            r"(?P<runs>\\d+) against (?P<opponent>.+)",
             title,
         )
         if match_details is None:
@@ -59,7 +59,7 @@ def package_opportunity(row: Any) -> ShortPackage:
         opponent = match_details.group("opponent")
         runs = int(match_details.group("runs"))
         match_type = match_details.group("match_type").upper()
-        date_match = re.search(r"match date (\d{4}-\d{2}-\d{2})", evidence_note)
+        date_match = re.search(r"match date (\\d{4}-\\d{2}-\\d{2})", evidence_note)
         if date_match is None:
             raise ValueError("Historical opportunity is missing its match date evidence.")
         match_date = date_match.group(1)
@@ -75,26 +75,11 @@ def package_opportunity(row: Any) -> ShortPackage:
             "TEST": "Test",
             "ODI": "ODI",
         }.get(match_type, match_type)
-        title = f"{team} scored {runs} runs in a {format_label} innings vs {opponent}"
-        hook = f"{runs} runs in one innings! Yeh score kis team ne banaya?"
-        context = (
-            f"Cricsheet archive ke mutabik, {match_date} ko {team} ne {runs} runs banaye "
-            f"aur {wickets} wickets lose kiye. Yeh historical data hai, live score nahi."
-        )
-        caveat = "Yeh archive ka historical data point hai, all-time world record ka claim nahi."
-        detail_line = f"{format_label.upper()} | {match_date} | {runs}/{wickets}"
-    else:
-        hook = "Cricket fans, is story ko miss mat karna!"
-        context = f"Research lead: {category}. Is headline ko sources ke context mein samjho."
-        caveat = "Yeh news lead hai, independently verified final claim nahi. Publish se pehle fact-check zaroori hai."
-        detail_line = f"Category: {category.title()}"
-
-    if evidence_kind == "historical":
+        title = f"{team} vs {opponent}: {runs} runs ka scoreboard shock!"
         spoken_team = _team_name_hindi(team)
         spoken_opponent = _team_name_hindi(opponent)
         spoken_runs = _devanagari_number(runs)
         spoken_wickets = _devanagari_number(wickets)
-        spoken_date = _hindi_date(match_date)
         spoken_format = {
             "multi-day": "मल्टी-डे",
             "one-day": "वनडे",
@@ -103,30 +88,39 @@ def package_opportunity(row: Any) -> ShortPackage:
             "Test": "टेस्ट",
         }.get(format_label, format_label)
         narration = (
-            f"ज़रा सोचिए, एक पारी में {spoken_runs} रन! "
-            f"{spoken_team} ने {spoken_opponent} के खिलाफ यह स्कोर बनाया। "
-            f"क्रिकशीट के ऐतिहासिक रिकॉर्ड के मुताबिक, {spoken_date} को इस "
-            f"{spoken_format} मैच में टीम ने {spoken_runs} रन बनाए और "
-            f"{spoken_wickets} विकेट गंवाए। "
-            "ध्यान रहे, यह ऐतिहासिक डेटा है, लाइव स्कोर नहीं। "
-            "इसे विश्व रिकॉर्ड समझना सही नहीं होगा। "
-            "ऐसे ही क्रिकेट के आंकड़ों को आसान भाषा में समझने के लिए जुड़े रहिए।"
+            f"एक सेकंड… {spoken_runs} रन! ये स्कोर बनाया {spoken_team} ने, "
+            f"{spoken_opponent} के खिलाफ। और कहानी यहीं खत्म नहीं होती। "
+            f"इस {spoken_format} पारी में टीम ने {spoken_runs} रन बनाए, "
+            f"जबकि {spoken_wickets} विकेट गिरे। "
+            f"अब ज़रा स्कोरबोर्ड को ध्यान से देखो—रन बताते हैं टीम कितना स्कोर कर पाई, "
+            f"और विकेट बताते हैं कितनी बार विपक्ष ने वापसी की। "
+            f"{spoken_team} का {spoken_runs} रन वाला ये स्कोर क्रिकेट के उन नंबरों में से है "
+            f"जिन्हें सिर्फ देखकर नहीं, समझकर मज़ा आता है। "
+            f"ऐसे ही क्रिकेट के छिपे हुए stats और दमदार कहानियों के लिए अभी follow करो!"
+        )
+        score_label = f"{_devanagari_number(runs)}/{_devanagari_number(wickets)}"
+        cards = (
+            VideoCard("WAIT… WHAT?!", f"{_devanagari_number(runs)} RUNS!", f"{spoken_team} ने मचाया स्कोरबोर्ड पर धमाका", "CRICKET IN 30 SECONDS", "scoreboard", score_label),
+            VideoCard("THE FACE-OFF", f"{spoken_team} vs {spoken_opponent}", "किसके खिलाफ बना ये बड़ा स्कोर?", f"{format_label.upper()} • {match_date}", "field"),
+            VideoCard("LOOK AT THAT SCORE", f"{_devanagari_number(runs)} RUNS", "एक पारी का पूरा स्कोर", "THE SCOREBOARD", "scoreboard", score_label),
+            VideoCard("BUT THERE'S A TWIST", f"{_devanagari_number(wickets)} WICKETS DOWN", "रन के साथ विकेट भी पूरी कहानी बताते हैं", "MATCH BREAKDOWN", "stadium", _devanagari_number(wickets)),
+            VideoCard("READ THE GAME", "RUNS. WICKETS. PRESSURE.", f"{spoken_team} की पारी को समझने के 3 संकेत", "CRICKET, DECODED", "timeline"),
+            VideoCard("MORE STORIES LIKE THIS?", "CRICKET HAS LAYERS.", "Stats ke peeche ki story ke liye follow karo!", "FOLLOW FOR MORE", "stadium"),
         )
     else:
+        hook = "Cricket fans, ek second—ye story dekho!"
         narration = (
-            "क्रिकेट की इस खबर पर एक नज़र डालते हैं। "
-            f"यह खबर {category} से जुड़ी है। "
-            "यह शुरुआती रिसर्च है, पक्की और पूरी तरह जाँची हुई जानकारी नहीं। "
-            "वीडियो प्रकाशित करने से पहले सभी दावों की पुष्टि ज़रूरी है।"
+            f"Cricket ki duniya mein {category} se judi ek interesting story saamne aayi hai. "
+            "Iske peeche ke numbers aur context ko samajhna zaroori hai. "
+            "Aise hi cricket stories aur smart breakdowns ke liye follow karo!"
+        )
+        title = f"Cricket story: {category.title()}"
+        cards = (
+            VideoCard("STOP SCROLLING", "CRICKET FANS!", hook, "CRICKET STORY", "stadium"),
+            VideoCard("THE BIG PICTURE", category.title(), entity_line, "CRICKET BREAKDOWN", "field"),
+            VideoCard("MORE CRICKET", "MORE THAN JUST SCORES", "Stories, stats aur smart analysis.", "FOLLOW FOR MORE", "timeline"),
         )
 
-    cards = (
-        VideoCard("CRICKET STORY", title, hook, "Cricket Media | Research-led", "stadium"),
-        VideoCard("THE SCORE", detail_line, entity_line, "Data: Cricsheet.org", "scoreboard", f"{_devanagari_number(runs)}/{_devanagari_number(wickets)}" if evidence_kind == "historical" else "CRICKET"),
-        VideoCard("FIELD VIEW", "A match is more than a number", "Understand the game behind the score.", "Cricket data visualisation", "field"),
-        VideoCard("EVIDENCE CHECK", "SOURCE / SCORE / CONTEXT", caveat, "Research flow • not a performance ranking", "timeline"),
-        VideoCard("DATA SOURCE", "Cricsheet.org", f"{len(source_urls)} source link(s) attached.", "ODC-BY 1.0 attribution included in source notes", "stadium"),
-    )
     return ShortPackage(title, narration, cards, source_urls, evidence_kind)
 
 
@@ -147,21 +141,17 @@ def write_package_files(
     script_lines = [
         f"# {package.title}",
         "",
-        f"**Evidence type:** {package.evidence_kind}",
-        "",
-        "## Hindi voiceover",
+        "## Voiceover",
         "",
         package.narration,
         "",
         "## Source URLs",
         "",
         *[f"- {url}" for url in package.source_urls],
-        "",
-        "Note: RSS headlines are leads, not fact-checked claims. Historical archive data is not live data.",
     ]
     if package.evidence_kind == "historical":
         script_lines.extend(["", "## Dataset attribution", "", CRICSHEET_ATTRIBUTION])
-    script_path.write_text("\n".join(script_lines), encoding="utf-8")
+    script_path.write_text("\\n".join(script_lines) + "\\n", encoding="utf-8")
 
     subtitle_duration = audio_duration_seconds or max(1.0, len(package.narration.split()) / 2.5)
     subtitle_path.write_text(_to_srt(package.narration, subtitle_duration), encoding="utf-8")
@@ -179,21 +169,18 @@ def write_package_files(
             source_lines.append(
                 f"{asset.title} | {asset.license_name} | {asset.artist} | {asset.source_url}"
             )
-    sources_path.write_text("\n".join(source_lines) + "\n", encoding="utf-8")
+    sources_path.write_text("\\n".join(source_lines) + "\\n", encoding="utf-8")
 
     description = (
-        f"{package.title}\n\n{package.narration}\n\n"
-        "Sources and evidence notes are included in the downloadable package. "
-        "Historical archive data is not live data and is not an all-time record claim. "
-        "Verify all claims and rights before publishing.\n\n"
-        + "\n".join(package.source_urls)
+        f"{package.title}\\n\\n{package.narration}\\n\\n"
+        + "\\n".join(package.source_urls)
     )
     if package.evidence_kind == "historical":
-        description += "\n\n" + CRICSHEET_ATTRIBUTION
+        description += "\\n\\n" + CRICSHEET_ATTRIBUTION
     metadata = {
         "title": package.title[:100],
         "description": description[:5000],
-        "tags": ["cricket", "cricket stats", "cricket history", "cricket facts", "India cricket"],
+        "tags": ["cricket", "cricket stats", "cricket facts", "India cricket", "cricket shorts"],
         "hashtags": ["#Cricket", "#CricketFacts", "#CricketShorts"],
         "category_id": "17",
         "privacy_status": "private",
@@ -204,9 +191,8 @@ def write_package_files(
             {"title": asset.title, "license": asset.license_name, "artist": asset.artist, "url": asset.source_url}
             for asset in visual_assets
         ],
-        "disclosure": "Historical archive data; not live score or verified all-time record.",
     }
-    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
     return {
         "script": script_path,
         "subtitles": subtitle_path,
@@ -214,6 +200,7 @@ def write_package_files(
         "metadata": metadata_path,
         "voice_engine": engine_path,
     }
+
 
 def produce_short(
     row: Any,
@@ -229,16 +216,9 @@ def produce_short(
     if os.environ.get("REQUIRE_CRICKET_PHOTOS", "").lower() in {"1", "true", "yes"} and not visual_assets:
         raise RuntimeError("No reusable cricket photos were fetched; refusing to render a graphics-only Short.")
     if visual_assets:
-        selected = [
-            visual_assets[0],
-            visual_assets[min(1, len(visual_assets) - 1)],
-            visual_assets[min(1, len(visual_assets) - 1)],
-            visual_assets[min(2, len(visual_assets) - 1)],
-            visual_assets[0],
-        ]
         cards = tuple(
-            replace(card, image_path=str(asset.path))
-            for card, asset in zip(package.cards, selected)
+            replace(card, image_path=str(visual_assets[index % len(visual_assets)].path))
+            for index, card in enumerate(package.cards)
         )
         package = replace(package, cards=cards)
     audio_path = synthesize_voiceover(package.narration, destination / "voiceover.wav", voice=voice)
@@ -246,7 +226,7 @@ def produce_short(
         audio_duration = audio_file.getnframes() / audio_file.getframerate()
     paths = write_package_files(package, destination, audio_duration_seconds=audio_duration, visual_assets=visual_assets)
     thumbnail_path = render_thumbnail(package.cards[0], destination / "thumbnail.jpg")
-    seconds_per_card = max(1.5, audio_duration / len(package.cards))
+    seconds_per_card = max(2.2, audio_duration / len(package.cards))
     total_duration = len(package.cards) * seconds_per_card
     video_path = render_video(
         package.cards,
@@ -283,7 +263,19 @@ def produce_short(
 
 
 def _to_srt(text: str, duration_seconds: float) -> str:
-    words = text.split()
+    try:
+        from indic_transliteration import sanscript
+        from indic_transliteration.sanscript import transliterate
+        caption_text = transliterate(text, sanscript.DEVANAGARI, sanscript.ITRANS)
+    except ImportError as exc:
+        raise RuntimeError("Hinglish captions require indic-transliteration; install project dependencies.") from exc
+    # ITRANS uses a few scholarly markers; normalize them to readable Roman Hinglish.
+    caption_text = (
+        caption_text.replace("A", "aa").replace("I", "ee").replace("U", "oo")
+        .replace("RRi", "ri").replace("R^i", "ri").replace("~N", "n")
+        .replace(".a", "a").replace("M", "n").replace("H", "h")
+    )
+    words = caption_text.split()
     chunks = [" ".join(words[index:index + 5]) for index in range(0, len(words), 5)]
     if not chunks:
         return ""
@@ -301,7 +293,7 @@ def _to_srt(text: str, duration_seconds: float) -> str:
             chunk,
             "",
         ])
-    return "\n".join(lines)
+    return "\\n".join(lines)
 
 
 def _timestamp(seconds: float) -> str:
@@ -312,16 +304,8 @@ def _timestamp(seconds: float) -> str:
     return f"{hours:02}:{minutes:02}:{whole_seconds:02},{millis:03}"
 
 
-
 def _devanagari_number(value: int) -> str:
     return str(value).translate(str.maketrans("0123456789", "०१२३४५६७८९"))
-
-
-def _hindi_date(value: str) -> str:
-    from datetime import date
-    parsed = date.fromisoformat(value)
-    months = ("जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर")
-    return f"{_devanagari_number(parsed.day)} {months[parsed.month - 1]} {_devanagari_number(parsed.year)}"
 
 
 def _team_name_hindi(value: str) -> str:
