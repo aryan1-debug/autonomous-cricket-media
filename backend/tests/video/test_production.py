@@ -27,6 +27,20 @@ def test_package_opportunity_keeps_historical_sources_and_hook_cards():
     assert package.cards[-1].eyebrow == "NEXT STORY MISS MAT KARNA"
 
 
+def test_india_cricket_topic_filter_accepts_india_and_ipl_but_rejects_unrelated_matches():
+    from cricket_media.research.cli import _is_india_cricket_topic
+
+    assert _is_india_cricket_topic(sample_row())
+    ipl = sample_row()
+    ipl["title"] = "Mumbai Indians vs Chennai Super Kings: close finish"
+    ipl["entities_json"] = json.dumps(["Mumbai Indians", "Chennai Super Kings"])
+    assert _is_india_cricket_topic(ipl)
+    overseas = sample_row()
+    overseas["title"] = "Historical ODI innings: Australia scored 300 against England"
+    overseas["entities_json"] = json.dumps(["Australia", "England"])
+    assert not _is_india_cricket_topic(overseas)
+
+
 def test_package_rejects_missing_or_non_https_sources():
     row = sample_row()
     row["source_urls_json"] = "[]"
