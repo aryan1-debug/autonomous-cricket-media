@@ -129,6 +129,9 @@ def main(argv: list[str] | None = None) -> int:
                 history = _load_topic_history(history_path)
                 used = {item.get("fingerprint") for item in history if isinstance(item, dict) and item.get("format", "short") == "short"}
                 fresh_rows = [row for row in rows if _topic_fingerprint(row["title"]) not in used]
+                india_rows = [row for row in fresh_rows if _is_india_cricket_topic(row)]
+                if india_rows:
+                    fresh_rows = india_rows
                 if not fresh_rows:
                     raise ValueError("All today's research opportunities have already been used. No duplicate Short was rendered.")
                 if args.index == 0:
@@ -241,6 +244,25 @@ def _write_report(
         f"(found {len(opportunities)} candidates)."
     )
     return destination
+
+
+def _is_india_cricket_topic(row) -> bool:
+    """Keep daily Shorts anchored to India, Indian players, or IPL franchises."""
+    title = str(row["title"]).casefold()
+    try:
+        entities = json.loads(row["entities_json"])
+    except (KeyError, TypeError, json.JSONDecodeError):
+        entities = []
+    terms = [str(item).casefold() for item in entities] + [title]
+    indian_terms = (
+        "india", "indian", "ipl", "mumbai indians", "chennai super kings",
+        "royal challengers", "kolkata knight riders", "rajasthan royals",
+        "sunrisers hyderabad", "delhi capitals", "punjab kings",
+        "lucknow super giants", "gujarat titans", "hardik pandya",
+        "virat kohli", "rohit sharma", "jasprit bumrah", "ms dhoni",
+        "sachin tendulkar", "shubman gill", "ravindra jadeja",
+    )
+    return any(term in value for value in terms for term in indian_terms)
 
 
 def _topic_fingerprint(title: str) -> str:
