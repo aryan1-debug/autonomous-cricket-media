@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: "7 3 * * *"
+    - cron: "7 21 * * *"
       timezone: Asia/Kolkata
   workflow_dispatch:
 
