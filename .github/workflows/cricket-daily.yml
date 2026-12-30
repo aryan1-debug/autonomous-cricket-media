@@ -1,4 +1,4 @@
-name: Cricket daily research
+name: Cricket daily research # [publish] verification run after production-test alignment
 
 on:
   push:
