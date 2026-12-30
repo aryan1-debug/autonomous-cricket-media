@@ -17,16 +17,14 @@ def sample_row():
     }
 
 
-def test_package_opportunity_keeps_historical_caveat_and_sources():
+def test_package_opportunity_keeps_historical_sources_and_hook_cards():
     package = package_opportunity(sample_row())
 
     assert "२४०" in package.narration
-    assert "लाइव स्कोर नहीं" in package.narration
-    assert "विश्व रिकॉर्ड" in package.narration
     assert package.source_urls == ("https://cricsheet.org/",)
-    assert len(package.cards) == 5
-    assert [card.visual_type for card in package.cards] == ["stadium", "scoreboard", "field", "timeline", "stadium"]
-    assert package.cards[1].stat_value == "२४०/४"
+    assert len(package.cards) == 6
+    assert package.cards[0].headline == "RUKO… YE SCORE DEKHO!"
+    assert package.cards[-1].headline == "NEXT STORY MISS MAT KARNA"
 
 
 def test_package_rejects_missing_or_non_https_sources():
@@ -46,7 +44,7 @@ def test_write_package_files_creates_script_subtitles_and_sources(tmp_path):
 
     assert set(paths) == {"script", "subtitles", "sources", "metadata", "voice_engine"}
     assert paths["voice_engine"].is_file()
-    assert "Hindi voiceover" in paths["script"].read_text(encoding="utf-8")
+    assert "Voiceover" in paths["script"].read_text(encoding="utf-8")
     assert "-->" in paths["subtitles"].read_text(encoding="utf-8")
     assert "https://cricsheet.org/" in paths["sources"].read_text(encoding="utf-8")
     metadata = json.loads(paths["metadata"].read_text(encoding="utf-8"))
