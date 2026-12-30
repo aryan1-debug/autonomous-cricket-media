@@ -42,14 +42,18 @@ class VisualAsset:
     credit: str
 
 
-def fetch_cricket_visuals(output_dir: str | Path) -> list[VisualAsset]:
-    """Fetch diverse reusable cricket photos; gracefully return partial results."""
+def fetch_cricket_visuals(output_dir: str | Path, *, topic: str = "India cricket") -> list[VisualAsset]:
+    """Fetch a topic-specific set of distinct, reusable Indian-cricket photos."""
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
+    clean_topic = " ".join(str(topic).split())[:100]
     searches = (
-        ("cricket stadium", "cricket stadium"),
-        ("cricket batter", "cricket"),
-        ("cricket action", "cricket"),
+        ("topic match moment", f"{clean_topic} India cricket match"),
+        ("Indian cricket players", f"{clean_topic} Indian cricket player"),
+        ("India team action", "India national cricket team batting bowling fielding"),
+        ("Indian cricket stadium", "India cricket stadium crowd match"),
+        ("Indian Premier League", f"{clean_topic} IPL cricket"),
+        ("India cricket celebration", "India cricket team celebration wicket celebration"),
     )
     assets: list[VisualAsset] = []
     excluded_titles: set[str] = set()
