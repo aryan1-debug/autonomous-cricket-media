@@ -320,3 +320,21 @@ def _team_name_hindi(value: str) -> str:
         "Royal Challengers Bengaluru": "रॉयल चैलेंजर्स बेंगलुरु",
     }
     return known.get(value, value)
+
+
+def romanize_srt_file(path: str | Path) -> Path:
+    """Convert Devanagari subtitle text to Roman Hinglish while preserving SRT timing."""
+    subtitle_path = Path(path)
+    if not subtitle_path.is_file():
+        raise FileNotFoundError(subtitle_path)
+    from indic_transliteration import sanscript
+    from indic_transliteration.sanscript import transliterate
+
+    converted = []
+    for line in subtitle_path.read_text(encoding="utf-8").splitlines():
+        if re.search(r"[\u0900-\u097F]", line):
+            line = transliterate(line, sanscript.DEVANAGARI, sanscript.ITRANS)
+            line = line.replace("~N", "n").replace(".n", "n").replace(".m", "m").replace("RRi", "ri").replace("R^i", "ri")
+        converted.append(line)
+    subtitle_path.write_text("\n".join(converted) + "\n", encoding="utf-8")
+    return subtitle_path
