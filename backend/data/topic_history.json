@@ -1,1 +1,15 @@
-[]
+[
+  {
+    "fingerprint": "0e0d4e97e3f988b971c9415c9c8f9b67d4f276251b9941ebbc4a8b4cb19ec54a",
+    "title": "Historical Test innings: India scored 720 against New Zealand",
+    "used_on": "2026-12-30",
+    "evidence_kind": "historical"
+  },
+  {
+    "fingerprint": "0e0d4e97e3f988b971c9415c9c8f9b67d4f276251b9941ebbc4a8b4cb19ec54a",
+    "title": "Historical Test innings: India scored 720 against New Zealand",
+    "used_on": "2026-12-30",
+    "evidence_kind": "historical",
+    "format": "long"
+  }
+]
