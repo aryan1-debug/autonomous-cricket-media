@@ -100,12 +100,12 @@ def package_opportunity(row: Any) -> ShortPackage:
         )
         score_label = f"{_devanagari_number(runs)}/{_devanagari_number(wickets)}"
         cards = (
-            VideoCard("WAIT… WHAT?!", f"{_devanagari_number(runs)} RUNS!", f"{spoken_team} ने मचाया स्कोरबोर्ड पर धमाका", "CRICKET IN 30 SECONDS", "scoreboard", score_label),
-            VideoCard("THE FACE-OFF", f"{spoken_team} vs {spoken_opponent}", "किसके खिलाफ बना ये बड़ा स्कोर?", f"{format_label.upper()} • {match_date}", "field"),
-            VideoCard("LOOK AT THAT SCORE", f"{_devanagari_number(runs)} RUNS", "एक पारी का पूरा स्कोर", "THE SCOREBOARD", "scoreboard", score_label),
-            VideoCard("BUT THERE'S A TWIST", f"{_devanagari_number(wickets)} WICKETS DOWN", "रन के साथ विकेट भी पूरी कहानी बताते हैं", "MATCH BREAKDOWN", "stadium", _devanagari_number(wickets)),
-            VideoCard("READ THE GAME", "RUNS. WICKETS. PRESSURE.", f"{spoken_team} की पारी को समझने के 3 संकेत", "CRICKET, DECODED", "timeline"),
-            VideoCard("MORE STORIES LIKE THIS?", "CRICKET HAS LAYERS.", "Stats ke peeche ki story ke liye follow karo!", "FOLLOW FOR MORE", "stadium"),
+            VideoCard("RUKO… YE SCORE DEKHO!", f"{runs} RUNS!", f"{team} ne scoreboard hila diya", "WAIT FOR THE REVEAL", "scoreboard", str(runs)),
+            VideoCard("KAUN THA SAAMNE?", f"{team} vs {opponent}", "Is match-up mein bana ye bada score", f"{format_label.upper()} • {match_date}", "field"),
+            VideoCard("SCOREBOARD SHOCK", f"{runs} RUNS", "Ek innings ka massive total", "THE BIG NUMBER", "scoreboard", str(runs)),
+            VideoCard("LEKIN EK AUR TWIST…", f"{wickets} WICKETS DOWN", "Runs ke saath wickets bhi matter karte hain", "MATCH BREAKDOWN", "stadium", str(wickets)),
+            VideoCard("GAME KO DECODE KARO", "RUNS + WICKETS", "Score ko context ke saath samjho", "CRICKET, BEYOND THE SCORE", "timeline"),
+            VideoCard("NEXT STORY MISS MAT KARNA", "CRICKET IS MORE THAN A SCORE!", "Aise hidden cricket angles ke liye follow karo", "FOLLOW FOR MORE", "stadium"),
         )
     else:
         hook = "Cricket fans, ek second—ye story dekho!"
