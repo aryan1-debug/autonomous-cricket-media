@@ -72,7 +72,7 @@ def build_long_story(row: Any) -> LongStoryPackage:
         f"अगर आपको क्रिकेट के पीछे छिपे ऐसे आंकड़े और उनकी असली कहानी पसंद है, तो चैनल को सब्सक्राइब कीजिए।"
     )
     cards = (
-        VideoCard("CRICKET DOCUMENTARY", "एक स्कोर… एक कहानी", f"{team} बनाम {opponent}", "HISTORICAL MATCH DATA", "stadium"),
+        VideoCard("CRICKET DOCUMENTARY", "एक स्कोर… एक कहानी", f"{team} बनाम {opponent}", "THE CRICKET ARCHIVE", "stadium"),
         VideoCard("THE SETTING", "मैच का संदर्भ", f"{match_date} • {format_name}", "SOURCE: CRICSHEET", "timeline"),
         VideoCard("THE BIG NUMBER", f"{runs} रन", "एक पारी का कुल स्कोर", "INNINGS SCORE", "scoreboard", str(runs)),
         VideoCard("THE OPPOSITION", opponent, f"{team} के खिलाफ दर्ज पारी", "MATCH CONTEXT", "field"),
@@ -117,7 +117,7 @@ def produce_long_story(row: Any, output_dir: str | Path, *, voice: str = "hi") -
     thumbnail_path = render_thumbnail(package.cards[0], destination / "thumbnail.jpg")
     metadata = {
         "title": package.title[:100],
-        "description": package.narration + "\n\nSources:\n" + "\n".join(package.source_urls) + "\n\nHistorical data, not live score. Verify claims before publication.",
+        "description": package.narration + "\n\nSources:\n" + "\n".join(package.source_urls),
         "tags": ["cricket", "cricket history", "cricket documentary", "cricket analysis", "cricket stats"],
         "category_id": "17",
         "privacy_status": "public",
