@@ -197,7 +197,7 @@ def _render_card(card: VideoCard, path: Path, width: int, height: int) -> None:
         x = margin + int(32*scale)
         y = panel_top + int(4*scale)
         font_eyebrow = _font(19*scale, bold=True)
-        font_title = _font((60 if portrait else 42)*scale, bold=True)
+        font_title = _font((60 if portrait else 42)*scale, bold=True, devanagari=any("\\u0900" <= ch <= "\\u097f" for ch in card.title))
         font_footer = _font(15*scale)
         draw.text((x, y), card.eyebrow.upper(), font=font_eyebrow, fill=(255,255,255,245))
         title_y = int(height * (0.13 if portrait else 0.15))
@@ -220,7 +220,7 @@ def _render_card(card: VideoCard, path: Path, width: int, height: int) -> None:
     else:
         _draw_stadium(draw, width, height)
         draw.rounded_rectangle((margin, panel_top, width - margin, panel_bottom), radius=int(30 * scale), fill=(5, 17, 29, 142), outline=(75, 224, 173, 255), width=max(2, int(3 * scale)))
-        font_title = _font((56 if portrait else 34) * scale, bold=True)
+        font_title = _font((56 if portrait else 34) * scale, bold=True, devanagari=any("\\u0900" <= ch <= "\\u097f" for ch in card.title))
         font_eyebrow = _font(20 * scale, bold=True)
         font_footer = _font(15 * scale)
         x = margin + int(42 * scale)
