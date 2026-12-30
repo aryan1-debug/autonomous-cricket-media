@@ -12,7 +12,7 @@ on:
 
 permissions:
   actions: read
-  contents: read
+  contents: write
 
 concurrency:
   group: cricket-daily-research-${{ github.ref }}
@@ -26,7 +26,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
+          persist-credentials: true
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -188,6 +188,21 @@ jobs:
             backend/output/short/review-package.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Persist used-topic history
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push')
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/data/topic_history.json
+          if git diff --cached --quiet; then
+            echo "No topic-history changes to persist."
+          else
+            git commit -m "[skip ci] Update used cricket topics"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
 
       - name: Encrypt research state
         if: steps.state-key.outputs.configured == 'true'
