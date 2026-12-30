@@ -130,8 +130,7 @@ def main(argv: list[str] | None = None) -> int:
                 used = {item.get("fingerprint") for item in history if isinstance(item, dict) and item.get("format", "short") == "short"}
                 fresh_rows = [row for row in rows if _topic_fingerprint(row["title"]) not in used]
                 india_rows = [row for row in fresh_rows if _is_india_cricket_topic(row)]
-                if india_rows:
-                    fresh_rows = india_rows
+                fresh_rows = india_rows
                 if not fresh_rows:
                     raise ValueError("All today's research opportunities have already been used. No duplicate Short was rendered.")
                 if args.index == 0:
