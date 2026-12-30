@@ -1,4 +1,5 @@
 import argparse
+import json
 import sys
 import urllib.error
 import xml.etree.ElementTree as ET
@@ -8,6 +9,7 @@ from pathlib import Path
 
 from cricket_media.config import settings
 from cricket_media.research.cricsheet import ingest_archive
+from cricket_media.research.deduplication import normalize_title
 from cricket_media.research.ideas import build_daily_opportunities
 from cricket_media.research.models import RSSFeed
 from cricket_media.research.report import render_daily_report
@@ -117,15 +119,29 @@ def main(argv: list[str] | None = None) -> int:
                 rows = store.opportunities_for_date(args.date.isoformat(), limit=20)
                 if not rows:
                     raise ValueError("No research opportunities stored for this date. Run research first.")
-                selected_index = (
-                    ((args.date.timetuple().tm_yday - 1) % len(rows)) + 1
-                    if args.index == 0
-                    else args.index
-                )
-                if selected_index > len(rows):
-                    raise ValueError(f"Only {len(rows)} opportunities are available for this date.")
-                print(f"Selected opportunity {selected_index} of {len(rows)} for {args.date.isoformat()}.")
-                paths = produce_short(rows[selected_index - 1], args.output_dir, voice=args.voice, music_path=args.music)
+                history_path = Path(settings.topic_history_path)
+                history = _load_topic_history(history_path)
+                used = {item.get("fingerprint") for item in history if isinstance(item, dict)}
+                fresh_rows = [row for row in rows if _topic_fingerprint(row["title"]) not in used]
+                if not fresh_rows:
+                    raise ValueError("All today's research opportunities have already been used. No duplicate Short was rendered.")
+                if args.index == 0:
+                    selected = fresh_rows[0]
+                else:
+                    if args.index > len(fresh_rows):
+                        raise ValueError(f"Only {len(fresh_rows)} unused opportunities are available; requested rank {args.index}.")
+                    selected = fresh_rows[args.index - 1]
+                fingerprint = _topic_fingerprint(selected["title"])
+                print(f"Selected a fresh topic for {args.date.isoformat()}; {len(fresh_rows)} unused opportunities remain.")
+                paths = produce_short(selected, args.output_dir, voice=args.voice, music_path=args.music)
+                history.append({
+                    "fingerprint": fingerprint,
+                    "title": str(selected["title"]),
+                    "used_on": args.date.isoformat(),
+                    "evidence_kind": str(selected["evidence_kind"]),
+                })
+                _save_topic_history(history_path, history)
+                print(f"Permanent topic history updated: {history_path}")
                 for name, path in paths.items():
                     print(f"{name}: {path.resolve()}")
                 print("Review this MP4 and verify every factual claim before publishing.")
@@ -197,6 +213,35 @@ def _write_report(
         f"(found {len(opportunities)} candidates)."
     )
     return destination
+
+
+def _topic_fingerprint(title: str) -> str:
+    import hashlib
+    normalized = normalize_title(title)
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def _load_topic_history(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Topic history file is unreadable: {path}") from exc
+    if not isinstance(data, list):
+        raise ValueError("Topic history must be a JSON list; refusing to overwrite it.")
+    return [item for item in data if isinstance(item, dict)]
+
+
+def _save_topic_history(path: Path, history: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    try:
+        temporary.write_text(json.dumps(history, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        temporary.replace(path)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
 
 
 def _parse_date(value: str) -> date:
