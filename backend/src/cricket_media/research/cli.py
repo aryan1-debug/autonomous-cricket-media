@@ -119,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
                 rows = store.opportunities_for_date(args.date.isoformat(), limit=20)
                 if not rows:
                     raise ValueError("No research opportunities stored for this date. Run research first.")
-                history_path = Path(settings.topic_history_path)
+                history_path = Path("data/topic_history.json")
                 history = _load_topic_history(history_path)
                 used = {item.get("fingerprint") for item in history if isinstance(item, dict)}
                 fresh_rows = [row for row in rows if _topic_fingerprint(row["title"]) not in used]
