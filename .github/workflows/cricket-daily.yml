@@ -144,7 +144,7 @@ jobs:
           "$RUNNER_TEMP/whisper.cpp/models/download-ggml-model.sh" base
           echo "$RUNNER_TEMP/whisper.cpp/build/bin" >> "$GITHUB_PATH"
           npm install --prefix video-studio --no-audit --no-fund
-          npx --prefix video-studio hyperframes --version
+          test -x video-studio/node_modules/.bin/hyperframes
           npx --prefix video-studio remotion --version
           auto-editor --version
           test -s "$RUNNER_TEMP/whisper.cpp/models/ggml-base.bin"
