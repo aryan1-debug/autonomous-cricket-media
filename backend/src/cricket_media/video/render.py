@@ -104,8 +104,10 @@ def render_video(
         for index in range(1, len(frame_paths)):
             output = f"[xfade{index}]"
             offset = index * (clip_duration - transition)
+            transitions = ("smoothleft", "fade", "wipeleft", "circleopen", "fadeblack")
+            transition_name = transitions[(index - 1) % len(transitions)]
             filter_parts.append(
-                f"{previous}[v{index}]xfade=transition=fade:"
+                f"{previous}[v{index}]xfade=transition={transition_name}:"
                 f"duration={transition:.3f}:offset={offset:.3f}{output}"
             )
             previous = output
@@ -396,23 +398,24 @@ def burn_in_subtitles(
             overlay_path = Path(workdir) / f"caption-{index:03}.png"
             overlay = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
             draw = ImageDraw.Draw(overlay)
-            font = _font(50, bold=True, devanagari=False)
-            max_width = 950
-            lines = _wrap_text(draw, text, font, max_width)
+            font = _font(54, bold=True, devanagari=False)
+            max_width = 930
+            lines = _wrap_text(draw, text.upper(), font, max_width)
             if len(lines) > 2:
                 lines = lines[:2]
             line_heights = [draw.textbbox((0, 0), line, font=font)[3] for line in lines]
-            text_height = sum(line_heights) + max(0, len(lines)-1) * 12
-            box_top = 1920 - text_height - 260
-            box_bottom = box_top + text_height + 58
-            draw.rounded_rectangle((48, box_top, 1032, box_bottom), radius=28, fill=(4, 17, 27, 232), outline=(75, 224, 173, 255), width=4)
-            y = box_top + 28
+            text_height = sum(line_heights) + max(0, len(lines)-1) * 10
+            box_top = 1920 - text_height - 285
+            box_bottom = box_top + text_height + 70
+            draw.rounded_rectangle((42, box_top, 1038, box_bottom), radius=30, fill=(3, 12, 22, 242), outline=(75, 224, 173, 255), width=5)
+            draw.rounded_rectangle((42, box_top, 57, box_bottom), radius=7, fill=(255, 190, 61, 255))
+            y = box_top + 32
             for line, line_height in zip(lines, line_heights):
                 bounds = draw.textbbox((0, 0), line, font=font)
                 x = (1080 - (bounds[2] - bounds[0])) // 2
-                draw.text((x+2, y+3), line, font=font, fill=(0, 0, 0, 210))
-                draw.text((x, y), line, font=font, fill=(255, 255, 255, 255))
-                y += line_height + 12
+                draw.text((x+3, y+4), line, font=font, fill=(0, 0, 0, 230), stroke_width=2, stroke_fill=(0, 0, 0, 220))
+                draw.text((x, y), line, font=font, fill=(255, 226, 112, 255), stroke_width=1, stroke_fill=(0, 0, 0, 220))
+                y += line_height + 10
             overlay.save(overlay_path, format="PNG")
             overlay_paths.append((overlay_path, start, end))
 
