@@ -241,7 +241,7 @@ jobs:
           whisper-cli -m "$RUNNER_TEMP/whisper.cpp/models/ggml-base.bin" \
             -f backend/output/long/final-audio.wav -osrt -of backend/output/long/captions
           test -s backend/output/long/captions.srt
-          python -c "from cricket_media.video.production import romanize_srt_file; romanize_srt_file('output/long/captions.srt')"
+          python -c "from cricket_media.video.production import romanize_srt_file; romanize_srt_file('backend/output/long/captions.srt')"
           cp backend/output/long/captions.srt backend/output/long/whisper-captions.srt
 
       - name: Validate animated long-form video
