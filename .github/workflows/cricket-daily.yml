@@ -149,17 +149,6 @@ jobs:
           auto-editor --version
           test -s "$RUNNER_TEMP/whisper.cpp/models/ggml-base.bin"
 
-      - name: Transcribe long-form narration with Whisper.cpp
-        if: success()
-        working-directory: backend
-        shell: bash
-        run: |
-          set -euo pipefail
-          whisper-cli -m "$RUNNER_TEMP/whisper.cpp/models/ggml-base.bin" \
-            -f output/long/voiceover.wav -osrt -of output/long/captions
-          test -s output/long/captions.srt
-          cp output/long/captions.srt output/long/whisper-captions.srt
-
       - name: Render review-ready cricket Short
         working-directory: backend
         env:
@@ -221,6 +210,38 @@ jobs:
         run: |
           python -m cricket_media.research.cli make-long --date "$(TZ=Asia/Kolkata date +%F)" --output-dir output/long --voice hi
 
+      - name: Create cinematic long-form motion graphics and edit pacing
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p backend/output/long
+          auto-editor backend/output/long/cricket-long.mp4 \
+            --edit audio:-45dB --margin 0.25sec,0.35sec \
+            --output backend/output/long/cricket-long-paced.mp4
+          npx --prefix video-studio remotion render video-studio/src/index.ts LongIntro \
+            backend/output/long/remotion-intro.mp4 --codec h264 \
+            --props=backend/output/long/metadata.json
+          npx --prefix video-studio hyperframes lint video-studio/hyperframes
+          npx --prefix video-studio hyperframes render video-studio/hyperframes \
+            --output backend/output/long/hyperframes-outro.mp4 --fps 30 --quality high
+          test -s backend/output/long/remotion-intro.mp4
+          test -s backend/output/long/hyperframes-outro.mp4
+          ffmpeg -hide_banner -loglevel error -y \
+            -i backend/output/long/remotion-intro.mp4 \
+            -i backend/output/long/cricket-long-paced.mp4 \
+            -i backend/output/long/hyperframes-outro.mp4 \
+            -filter_complex "[0:v]setpts=PTS-STARTPTS,format=yuv420p[v0];[1:v]setpts=PTS-STARTPTS,format=yuv420p[v1];[2:v]setpts=PTS-STARTPTS,format=yuv420p[v2];[v0][v1][v2]concat=n=3:v=1:a=0[v];[1:a]adelay=5000|5000,apad=pad_dur=5[a]" \
+            -map "[v]" -map "[a]" -c:v libx264 -preset medium -crf 19 -r 30 \
+            -c:a aac -b:a 192k -movflags +faststart \
+            backend/output/long/cricket-long-final.mp4
+          mv backend/output/long/cricket-long-final.mp4 backend/output/long/cricket-long.mp4
+          ffmpeg -hide_banner -loglevel error -y -i backend/output/long/cricket-long.mp4 \
+            -vn -ac 1 -ar 16000 -c:a pcm_s16le backend/output/long/final-audio.wav
+          whisper-cli -m "$RUNNER_TEMP/whisper.cpp/models/ggml-base.bin" \
+            -f backend/output/long/final-audio.wav -osrt -of backend/output/long/captions
+          test -s backend/output/long/captions.srt
+          cp backend/output/long/captions.srt backend/output/long/whisper-captions.srt
+
       - name: Validate animated long-form video
         working-directory: backend
         shell: bash
@@ -232,6 +253,8 @@ jobs:
           test -s output/long/script.md
           test -s output/long/metadata.json
           test -s output/long/whisper-captions.srt
+          test -s output/long/remotion-intro.mp4
+          test -s output/long/hyperframes-outro.mp4
           video_size="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 output/long/cricket-long.mp4)"
           audio_codec="$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of default=noprint_wrappers=1:nokey=1 output/long/cricket-long.mp4)"
           frame_rate="$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of default=noprint_wrappers=1:nokey=1 output/long/cricket-long.mp4)"
