@@ -287,7 +287,7 @@ jobs:
           fi
 
       - name: Publish Short to YouTube
-        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && steps.youtube-auth.outputs.configured == 'true'
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.youtube-auth.outputs.configured == 'true'
         working-directory: backend
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
@@ -298,7 +298,7 @@ jobs:
         run: python -m pip install --no-input -e '.[publish]' && python -m cricket_media.video.youtube_upload
 
       - name: Publish long-form story to YouTube
-        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && steps.youtube-auth.outputs.configured == 'true' && steps.long-qa.outcome == 'success'
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.youtube-auth.outputs.configured == 'true' && steps.long-qa.outcome == 'success'
         working-directory: backend
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
@@ -334,7 +334,7 @@ jobs:
           retention-days: 7
 
       - name: Persist used-topic history
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push')
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         shell: bash
         run: |
           set -euo pipefail
