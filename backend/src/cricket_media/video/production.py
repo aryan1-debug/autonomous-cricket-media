@@ -50,7 +50,7 @@ def package_opportunity(row: Any) -> ShortPackage:
     if evidence_kind == "historical":
         match_details = re.fullmatch(
             r"Historical (?P<match_type>.+?) innings: (?P<team>.+?) scored "
-            r"(?P<runs>\\d+) against (?P<opponent>.+)",
+            r"(?P<runs>\d+) against (?P<opponent>.+)",
             title,
         )
         if match_details is None:
@@ -59,7 +59,7 @@ def package_opportunity(row: Any) -> ShortPackage:
         opponent = match_details.group("opponent")
         runs = int(match_details.group("runs"))
         match_type = match_details.group("match_type").upper()
-        date_match = re.search(r"match date (\\d{4}-\\d{2}-\\d{2})", evidence_note)
+        date_match = re.search(r"match date (\d{4}-\d{2}-\d{2})", evidence_note)
         if date_match is None:
             raise ValueError("Historical opportunity is missing its match date evidence.")
         match_date = date_match.group(1)
@@ -151,7 +151,7 @@ def write_package_files(
     ]
     if package.evidence_kind == "historical":
         script_lines.extend(["", "## Dataset attribution", "", CRICSHEET_ATTRIBUTION])
-    script_path.write_text("\\n".join(script_lines) + "\\n", encoding="utf-8")
+    script_path.write_text("\n".join(script_lines) + "\n", encoding="utf-8")
 
     subtitle_duration = audio_duration_seconds or max(1.0, len(package.narration.split()) / 2.5)
     subtitle_path.write_text(_to_srt(package.narration, subtitle_duration), encoding="utf-8")
@@ -160,7 +160,7 @@ def write_package_files(
         source_lines.extend(["", CRICSHEET_ATTRIBUTION])
     engine_path = destination / "voiceover.engine.txt"
     if not engine_path.is_file():
-        engine_path.write_text("Provider not recorded.\\n", encoding="utf-8")
+        engine_path.write_text("Provider not recorded.\n", encoding="utf-8")
     voice_engine = engine_path.read_text(encoding="utf-8").strip()
     source_lines.extend(["", "VOICEOVER ENGINE", voice_engine])
     if visual_assets:
@@ -169,14 +169,14 @@ def write_package_files(
             source_lines.append(
                 f"{asset.title} | {asset.license_name} | {asset.artist} | {asset.source_url}"
             )
-    sources_path.write_text("\\n".join(source_lines) + "\\n", encoding="utf-8")
+    sources_path.write_text("\n".join(source_lines) + "\n", encoding="utf-8")
 
     description = (
-        f"{package.title}\\n\\n{package.narration}\\n\\n"
-        + "\\n".join(package.source_urls)
+        f"{package.title}\n\n{package.narration}\n\n"
+        + "\n".join(package.source_urls)
     )
     if package.evidence_kind == "historical":
-        description += "\\n\\n" + CRICSHEET_ATTRIBUTION
+        description += "\n\n" + CRICSHEET_ATTRIBUTION
     metadata = {
         "title": package.title[:100],
         "description": description[:5000],
@@ -192,7 +192,7 @@ def write_package_files(
             for asset in visual_assets
         ],
     }
-    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return {
         "script": script_path,
         "subtitles": subtitle_path,
@@ -270,11 +270,7 @@ def _to_srt(text: str, duration_seconds: float) -> str:
     except ImportError as exc:
         raise RuntimeError("Hinglish captions require indic-transliteration; install project dependencies.") from exc
     # ITRANS uses a few scholarly markers; normalize them to readable Roman Hinglish.
-    caption_text = (
-        caption_text.replace("A", "aa").replace("I", "ee").replace("U", "oo")
-        .replace("RRi", "ri").replace("R^i", "ri").replace("~N", "n")
-        .replace(".a", "a").replace("M", "n").replace("H", "h")
-    )
+    caption_text = caption_text.replace("~N", "n").replace(".n", "n").replace(".m", "m").replace("RRi", "ri").replace("R^i", "ri")
     words = caption_text.split()
     chunks = [" ".join(words[index:index + 5]) for index in range(0, len(words), 5)]
     if not chunks:
@@ -293,7 +289,7 @@ def _to_srt(text: str, duration_seconds: float) -> str:
             chunk,
             "",
         ])
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 
 def _timestamp(seconds: float) -> str:
