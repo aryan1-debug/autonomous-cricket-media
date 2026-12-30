@@ -93,9 +93,9 @@ def render_video(
         filter_parts = []
         for index in range(len(frame_paths)):
             filter_parts.append(
-                f"[{index}:v]zoompan=z='min(zoom+0.00065,1.075)':"
-                f"x='iw/2-(iw/zoom/2)+sin(on/48)*iw*0.008':"
-                f"y='ih/2-(ih/zoom/2)+cos(on/57)*ih*0.006':"
+                f"[{index}:v]zoompan=z='min(zoom+0.0009,1.12)':"
+                f"x='iw/2-(iw/zoom/2)+sin(on/42)*iw*0.014':"
+                f"y='ih/2-(ih/zoom/2)+cos(on/49)*ih*0.012':"
                 f"d=1:s={width}x{height}:fps={fps},"
                 f"trim=duration={clip_duration:.3f},setpts=PTS-STARTPTS,"
                 f"setsar=1,format=yuv420p[v{index}]"
@@ -366,7 +366,7 @@ def burn_in_subtitles(
     *,
     duration_seconds: float,
 ) -> Path:
-    """Burn readable Hindi captions into the video using timed transparent overlays."""
+    """Burn large, readable Roman Hinglish captions into the vertical video."""
     video = Path(video_path)
     subtitle_file = Path(subtitle_path)
     if not video.is_file() or not subtitle_file.is_file():
@@ -386,8 +386,8 @@ def burn_in_subtitles(
             overlay_path = Path(workdir) / f"caption-{index:03}.png"
             overlay = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
             draw = ImageDraw.Draw(overlay)
-            font = _font(46, bold=True, devanagari=True)
-            max_width = 930
+            font = _font(50, bold=True, devanagari=False)
+            max_width = 950
             lines = _wrap_text(draw, text, font, max_width)
             if len(lines) > 2:
                 lines = lines[:2]
@@ -395,7 +395,7 @@ def burn_in_subtitles(
             text_height = sum(line_heights) + max(0, len(lines)-1) * 12
             box_top = 1920 - text_height - 260
             box_bottom = box_top + text_height + 58
-            draw.rounded_rectangle((48, box_top, 1032, box_bottom), radius=28, fill=(4, 17, 27, 218), outline=(75, 224, 173, 255), width=3)
+            draw.rounded_rectangle((48, box_top, 1032, box_bottom), radius=28, fill=(4, 17, 27, 232), outline=(75, 224, 173, 255), width=4)
             y = box_top + 28
             for line, line_height in zip(lines, line_heights):
                 bounds = draw.textbbox((0, 0), line, font=font)
