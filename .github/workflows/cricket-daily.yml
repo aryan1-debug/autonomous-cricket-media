@@ -67,12 +67,37 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python -m cricket_media.research.state_artifact restore --workflow-file cricket-daily.yml
 
-      - name: Download Cricsheet recent-match dataset
+      - name: Download and validate Cricsheet recent-match dataset
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p backend/data
-          curl --fail --location --retry 3 --retry-delay 5 \
-            https://cricsheet.org/downloads/recently_played_30_json.zip \
-            --output backend/data/cricsheet-recent-30-days.zip
+          archive="backend/data/cricsheet-recent-30-days.zip"
+          urls=(
+            "https://cricsheet.org/downloads/recently_played_30_json.zip"
+            "https://cricsheet.org/downloads/recently_added_30_json.zip"
+          )
+          valid=false
+          for url in "${urls[@]}"; do
+            echo "Trying official Cricsheet archive: $url"
+            rm -f "$archive"
+            if curl --fail --show-error --location --retry 3 --retry-all-errors --retry-delay 5 \
+              --connect-timeout 20 --max-time 240 \
+              --user-agent "Mozilla/5.0 (compatible; CricketMediaBot/1.0)" \
+              "$url" --output "$archive"; then
+              if python -c 'import sys,zipfile; p=sys.argv[1]; z=zipfile.ZipFile(p); names=[n for n in z.namelist() if n.lower().endswith(".json")]; z.testzip() is None and bool(names) or sys.exit(1)' "$archive"; then
+                echo "Validated Cricsheet ZIP archive from $url"
+                valid=true
+                break
+              fi
+              echo "::warning::Cricsheet returned a non-ZIP or invalid archive for $url"
+            fi
+          done
+          if [[ "$valid" != "true" ]]; then
+            echo "::error::Could not download a valid official Cricsheet JSON archive from either recent dataset endpoint."
+            exit 1
+          fi
+          ls -lh "$archive"
 
       - name: Import licensed historical match data
         working-directory: backend
