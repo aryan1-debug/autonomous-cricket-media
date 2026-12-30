@@ -212,7 +212,7 @@ def produce_short(
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
     package = package_opportunity(row)
-    visual_assets = tuple(fetch_cricket_visuals(destination / "assets"))
+    visual_assets = tuple(fetch_cricket_visuals(destination / "assets", topic=package.title))
     if os.environ.get("REQUIRE_CRICKET_PHOTOS", "").lower() in {"1", "true", "yes"} and not visual_assets:
         raise RuntimeError("No reusable cricket photos were fetched; refusing to render a graphics-only Short.")
     if visual_assets:
