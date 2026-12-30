@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cricket Story End Card</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#06121d;color:#fff;font-family:Arial,sans-serif}
+#stage{width:1920px;height:1080px;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 45%,#174b48 0%,#071522 58%,#030912 100%)}
+.ring{position:absolute;width:920px;height:920px;border:3px solid rgba(88,224,170,.2);border-radius:50%;left:500px;top:80px;animation:spin 18s linear infinite}
+.ring:before,.ring:after{content:"";position:absolute;inset:70px;border:2px dashed rgba(88,224,170,.22);border-radius:50%}
+.ring:after{inset:160px;border-style:solid}
+.kicker{position:absolute;top:280px;width:100%;text-align:center;color:#58e0aa;font-size:26px;letter-spacing:12px;font-weight:800}
+.headline{position:absolute;top:390px;width:100%;text-align:center;font-size:94px;font-weight:900;letter-spacing:-2px;text-shadow:0 10px 35px #000}
+.sub{position:absolute;top:535px;width:100%;text-align:center;font-size:34px;color:#c3d8d4;letter-spacing:3px}
+.rule{position:absolute;top:630px;left:780px;width:360px;height:8px;background:#58e0aa;border-radius:9px;transform-origin:center;animation:grow 1.1s ease-out both}
+.brand{position:absolute;bottom:130px;width:100%;text-align:center;color:#799b99;font-size:22px;letter-spacing:8px}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(45px)}to{opacity:1;transform:translateY(0)}}
+.kicker,.headline,.sub,.brand{animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+.headline{animation-delay:.2s}.sub{animation-delay:.45s}.brand{animation-delay:.7s}
+</style>
+</head>
+<body>
+<div id="stage" data-composition-id="cricket-outro" data-start="0" data-duration="5" data-width="1920" data-height="1080" data-fps="30">
+  <div class="ring"></div>
+  <div class="kicker clip" data-start="0.2" data-duration="4.6" data-track-index="0">THE CRICKET ARCHIVE</div>
+  <div class="headline clip" data-start="0.3" data-duration="4.5" data-track-index="1">GAME. NUMBERS. STORIES.</div>
+  <div class="sub clip" data-start="0.6" data-duration="4.2" data-track-index="2">Subscribe for smarter cricket</div>
+  <div class="rule clip" data-start="0.7" data-duration="3.8" data-track-index="3"></div>
+  <div class="brand clip" data-start="0.8" data-duration="3.8" data-track-index="4">ORIGINAL CRICKET DATA STORIES</div>
+</div>
+</body>
+</html>
