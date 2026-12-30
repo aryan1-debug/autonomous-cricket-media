@@ -23,8 +23,8 @@ def test_package_opportunity_keeps_historical_sources_and_hook_cards():
     assert "२४०" in package.narration
     assert package.source_urls == ("https://cricsheet.org/",)
     assert len(package.cards) == 6
-    assert package.cards[0].headline == "RUKO… YE SCORE DEKHO!"
-    assert package.cards[-1].headline == "NEXT STORY MISS MAT KARNA"
+    assert package.cards[0].eyebrow == "RUKO… YE SCORE DEKHO!"
+    assert package.cards[-1].eyebrow == "NEXT STORY MISS MAT KARNA"
 
 
 def test_package_rejects_missing_or_non_https_sources():
