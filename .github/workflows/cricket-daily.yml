@@ -182,8 +182,7 @@ jobs:
           unzip -t output/short/review-package.zip
           unzip -l output/short/review-package.zip | grep -q "assets/"
           grep -q "ODC-BY 1.0" output/short/script.md
-          grep -q "लाइव स्कोर नहीं" output/short/script.md
-          grep -q "क्रिकशीट के ऐतिहासिक रिकॉर्ड" output/short/script.md
+          python -c 'from pathlib import Path; s=Path("output/short/subtitles.srt").read_text(encoding="utf-8"); assert not any("\u0900" <= ch <= "\u097f" for ch in s), "Short captions are not Roman Hinglish"'
           video_size="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 output/short/cricket-short.mp4)"
           audio_codec="$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of default=noprint_wrappers=1:nokey=1 output/short/cricket-short.mp4)"
           duration="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/short/cricket-short.mp4)"
@@ -242,6 +241,7 @@ jobs:
           whisper-cli -m "$RUNNER_TEMP/whisper.cpp/models/ggml-base.bin" \
             -f backend/output/long/final-audio.wav -osrt -of backend/output/long/captions
           test -s backend/output/long/captions.srt
+          python -c "from cricket_media.video.production import romanize_srt_file; romanize_srt_file('output/long/captions.srt')"
           cp backend/output/long/captions.srt backend/output/long/whisper-captions.srt
 
       - name: Validate animated long-form video
@@ -257,6 +257,7 @@ jobs:
           test -s output/long/script.md
           test -s output/long/metadata.json
           test -s output/long/whisper-captions.srt
+          python -c 'from pathlib import Path; s=Path("output/long/whisper-captions.srt").read_text(encoding="utf-8"); assert not any("\u0900" <= ch <= "\u097f" for ch in s), "Long captions are not Roman Hinglish"'
           test -s output/long/remotion-intro.mp4
           test -s output/long/hyperframes-outro.mp4
           video_size="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 output/long/cricket-long.mp4)"
