@@ -1,4 +1,4 @@
-name: Cricket daily research # [publish] verification run after production-test alignment
+name: Cricket daily research # [publish] retry after VideoCard assertion fix # [publish] verification run after production-test alignment
 
 on:
   push:
