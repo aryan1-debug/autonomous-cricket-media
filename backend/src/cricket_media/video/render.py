@@ -197,7 +197,7 @@ def _render_card(card: VideoCard, path: Path, width: int, height: int) -> None:
         x = margin + int(32*scale)
         y = panel_top + int(4*scale)
         font_eyebrow = _font(19*scale, bold=True)
-        font_title = _font((60 if portrait else 42)*scale, bold=True, devanagari=any("\\u0900" <= ch <= "\\u097f" for ch in card.title))
+        font_title = _font((60 if portrait else 42)*scale, bold=True, devanagari=any("\u0900" <= ch <= "\u097f" for ch in card.title))
         font_footer = _font(15*scale)
         draw.text((x, y), card.eyebrow.upper(), font=font_eyebrow, fill=(255,255,255,245))
         title_y = int(height * (0.13 if portrait else 0.15))
@@ -206,7 +206,7 @@ def _render_card(card: VideoCard, path: Path, width: int, height: int) -> None:
             draw.text((margin+3, title_y+4), line, font=font_title, fill=(0,0,0,205), stroke_width=2, stroke_fill=(0,0,0,180))
             draw.text((margin, title_y), line, font=font_title, fill=(255,255,255,255), stroke_width=1, stroke_fill=(0,0,0,160))
             title_y += int((74 if portrait else 50)*scale)
-        body_font = _font(29*scale, bold=True, devanagari=any("\\u0900" <= ch <= "\\u097f" for ch in card.body))
+        body_font = _font(29*scale, bold=True, devanagari=any("\u0900" <= ch <= "\u097f" for ch in card.body))
         for line in _wrap_text(draw, card.body, body_font, width - 2*margin)[:2]:
             draw.text((margin+2, title_y+3), line, font=body_font, fill=(0,0,0,220))
             draw.text((margin, title_y), line, font=body_font, fill=(235,246,248,255))
@@ -220,7 +220,7 @@ def _render_card(card: VideoCard, path: Path, width: int, height: int) -> None:
     else:
         _draw_stadium(draw, width, height)
         draw.rounded_rectangle((margin, panel_top, width - margin, panel_bottom), radius=int(30 * scale), fill=(5, 17, 29, 142), outline=(75, 224, 173, 255), width=max(2, int(3 * scale)))
-        font_title = _font((56 if portrait else 34) * scale, bold=True, devanagari=any("\\u0900" <= ch <= "\\u097f" for ch in card.title))
+        font_title = _font((56 if portrait else 34) * scale, bold=True, devanagari=any("\u0900" <= ch <= "\u097f" for ch in card.title))
         font_eyebrow = _font(20 * scale, bold=True)
         font_footer = _font(15 * scale)
         x = margin + int(42 * scale)
@@ -231,7 +231,7 @@ def _render_card(card: VideoCard, path: Path, width: int, height: int) -> None:
         for line in title_lines[:3]:
             draw.text((x, y), line, font=font_title, fill="#ffffff")
             y += int((68 if portrait else 42) * scale)
-        body_font = _font(28*scale, bold=True, devanagari=any("\\u0900" <= ch <= "\\u097f" for ch in card.body))
+        body_font = _font(28*scale, bold=True, devanagari=any("\u0900" <= ch <= "\u097f" for ch in card.body))
         for line in _wrap_text(draw, card.body, body_font, width - 2*margin - int(84*scale))[:2]:
             draw.text((x+2, y+3), line, font=body_font, fill=(0,0,0,220))
             draw.text((x, y), line, font=body_font, fill="#d9f3eb")
