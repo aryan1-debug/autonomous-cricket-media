@@ -41,7 +41,8 @@ def main() -> int:
             "selfDeclaredMadeForKids": False,
         },
     }
-    media = MediaFileUpload(str(output / "cricket-short.mp4"), mimetype="video/mp4", resumable=True)
+    video_filename = os.environ.get("YOUTUBE_VIDEO_FILENAME", "cricket-short.mp4")
+    media = MediaFileUpload(str(output / video_filename), mimetype="video/mp4", resumable=True)
     response = youtube.videos().insert(part="snippet,status", body=body, media_body=media).execute()
     video_id = response.get("id")
     if not video_id:
