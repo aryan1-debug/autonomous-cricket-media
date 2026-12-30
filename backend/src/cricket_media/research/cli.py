@@ -21,6 +21,7 @@ from cricket_media.research.rss import (
 from cricket_media.research.storage import ResearchStore
 from cricket_media.research.trends import import_manual_csv
 from cricket_media.video.production import produce_short
+from cricket_media.video.long_story import produce_long_story
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -77,6 +78,11 @@ def build_parser() -> argparse.ArgumentParser:
     short_parser.add_argument("--output-dir", default="output/short")
     short_parser.add_argument("--voice", default="en-in", help="Installed eSpeak voice name (used when Piper is not configured).")
     short_parser.add_argument("--music", help="Optional local, rights-cleared background music file (WAV/MP3/AAC).")
+
+    long_parser = commands.add_parser("make-long", help="Create an animated Hindi long-form story from historical cricket data.")
+    long_parser.add_argument("--date", type=_parse_date, default=date.today())
+    long_parser.add_argument("--output-dir", default="output/long")
+    long_parser.add_argument("--voice", default="hi")
     return parser
 
 
@@ -121,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
                     raise ValueError("No research opportunities stored for this date. Run research first.")
                 history_path = Path("data/topic_history.json")
                 history = _load_topic_history(history_path)
-                used = {item.get("fingerprint") for item in history if isinstance(item, dict)}
+                used = {item.get("fingerprint") for item in history if isinstance(item, dict) and item.get("format", "short") == "short"}
                 fresh_rows = [row for row in rows if _topic_fingerprint(row["title"]) not in used]
                 if not fresh_rows:
                     raise ValueError("All today's research opportunities have already been used. No duplicate Short was rendered.")
@@ -145,6 +151,28 @@ def main(argv: list[str] | None = None) -> int:
                 for name, path in paths.items():
                     print(f"{name}: {path.resolve()}")
                 print("Review this MP4 and verify every factual claim before publishing.")
+                return 0
+            if args.command == "make-long":
+                rows = store.opportunities_for_date(args.date.isoformat(), limit=20)
+                history_path = Path("data/topic_history.json")
+                history = _load_topic_history(history_path)
+                used = {item.get("fingerprint") for item in history if isinstance(item, dict) and item.get("format") == "long"}
+                fresh_rows = [row for row in rows if row["evidence_kind"] == "historical" and _topic_fingerprint(row["title"]) not in used]
+                if not fresh_rows:
+                    raise ValueError("No unused historical innings available for a long-form story today.")
+                selected = fresh_rows[0]
+                paths = produce_long_story(selected, args.output_dir, voice=args.voice)
+                history.append({
+                    "fingerprint": _topic_fingerprint(selected["title"]),
+                    "title": str(selected["title"]),
+                    "used_on": args.date.isoformat(),
+                    "evidence_kind": str(selected["evidence_kind"]),
+                    "format": "long",
+                })
+                _save_topic_history(history_path, history)
+                print("Animated long-form cricket story rendered; no raw photos were used.")
+                for name, path in paths.items():
+                    print(f"{name}: {path.resolve()}")
                 return 0
     except (
         OSError,
