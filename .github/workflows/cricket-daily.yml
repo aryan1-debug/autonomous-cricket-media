@@ -145,7 +145,7 @@ jobs:
           echo "$RUNNER_TEMP/whisper.cpp/build/bin" >> "$GITHUB_PATH"
           npm install --prefix video-studio --no-audit --no-fund
           test -x video-studio/node_modules/.bin/hyperframes
-          npx --prefix video-studio remotion --version
+          test -x video-studio/node_modules/.bin/remotion
           auto-editor --version
           test -s "$RUNNER_TEMP/whisper.cpp/models/ggml-base.bin"
 
