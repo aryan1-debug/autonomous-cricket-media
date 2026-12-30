@@ -125,6 +125,43 @@ jobs:
           test -s "$RUNNER_TEMP/mithi-v2-flash/run.py"
           test -s "$RUNNER_TEMP/mithi-v2-flash/config.json"
 
+      - name: Install video editing toolchain
+        uses: actions/setup-node@1e60f620b9541d6e9e9f1a1b9d4e2f4a3a9f0d0f # v4
+        with:
+          node-version: "22.19.0"
+          cache: npm
+          cache-dependency-path: video-studio/package-lock.json
+
+      - name: Install FFmpeg, Auto-Editor, Whisper.cpp, HyperFrames and Remotion
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg cmake build-essential git
+          python -m pip install --no-input auto-editor
+          test "$(ffmpeg -version | head -n 1 | grep -c FFmpeg)" -eq 1
+          git clone --depth 1 https://github.com/ggml-org/whisper.cpp.git "$RUNNER_TEMP/whisper.cpp"
+          cmake -S "$RUNNER_TEMP/whisper.cpp" -B "$RUNNER_TEMP/whisper.cpp/build" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/whisper.cpp/build" --config Release -j2
+          "$RUNNER_TEMP/whisper.cpp/models/download-ggml-model.sh" base
+          echo "$RUNNER_TEMP/whisper.cpp/build/bin" >> "$GITHUB_PATH"
+          npm ci --prefix video-studio
+          npx --prefix video-studio hyperframes --version
+          npx --prefix video-studio remotion --version
+          auto-editor --version
+          test -s "$RUNNER_TEMP/whisper.cpp/models/ggml-base.bin"
+
+      - name: Transcribe long-form narration with Whisper.cpp
+        if: success()
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          whisper-cli -m "$RUNNER_TEMP/whisper.cpp/models/ggml-base.bin" \
+            -f output/long/voiceover.wav -osrt -of output/long/captions
+          test -s output/long/captions.srt
+          cp output/long/captions.srt output/long/whisper-captions.srt
+
       - name: Render review-ready cricket Short
         working-directory: backend
         env:
@@ -196,6 +233,7 @@ jobs:
           test -s output/long/thumbnail.jpg
           test -s output/long/script.md
           test -s output/long/metadata.json
+          test -s output/long/whisper-captions.srt
           video_size="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 output/long/cricket-long.mp4)"
           audio_codec="$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of default=noprint_wrappers=1:nokey=1 output/long/cricket-long.mp4)"
           frame_rate="$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of default=noprint_wrappers=1:nokey=1 output/long/cricket-long.mp4)"
@@ -264,6 +302,7 @@ jobs:
             backend/output/long/script.md
             backend/output/long/metadata.json
             backend/output/long/voiceover.wav
+            backend/output/long/whisper-captions.srt
           if-no-files-found: error
           retention-days: 7
 
