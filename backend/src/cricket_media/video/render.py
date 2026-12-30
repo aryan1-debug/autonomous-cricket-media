@@ -206,7 +206,12 @@ def _render_card(card: VideoCard, path: Path, width: int, height: int) -> None:
             draw.text((margin+3, title_y+4), line, font=font_title, fill=(0,0,0,205), stroke_width=2, stroke_fill=(0,0,0,180))
             draw.text((margin, title_y), line, font=font_title, fill=(255,255,255,255), stroke_width=1, stroke_fill=(0,0,0,160))
             title_y += int((74 if portrait else 50)*scale)
-        visual_top = int(height * (0.43 if portrait else 0.48))
+        body_font = _font(29*scale, bold=True, devanagari=any("\\u0900" <= ch <= "\\u097f" for ch in card.body))
+        for line in _wrap_text(draw, card.body, body_font, width - 2*margin)[:2]:
+            draw.text((margin+2, title_y+3), line, font=body_font, fill=(0,0,0,220))
+            draw.text((margin, title_y), line, font=body_font, fill=(235,246,248,255))
+            title_y += int(40*scale)
+        visual_top = int(height * (0.49 if portrait else 0.52))
         visual_bottom = int(height * (0.76 if portrait else 0.78))
         _draw_visual(draw, width, height, visual_top, visual_bottom, card, scale)
         if card.footer:
@@ -226,7 +231,12 @@ def _render_card(card: VideoCard, path: Path, width: int, height: int) -> None:
         for line in title_lines[:3]:
             draw.text((x, y), line, font=font_title, fill="#ffffff")
             y += int((68 if portrait else 42) * scale)
-        visual_top = max(y + int(16 * scale), int(height * (0.40 if portrait else 0.43)))
+        body_font = _font(28*scale, bold=True, devanagari=any("\\u0900" <= ch <= "\\u097f" for ch in card.body))
+        for line in _wrap_text(draw, card.body, body_font, width - 2*margin - int(84*scale))[:2]:
+            draw.text((x+2, y+3), line, font=body_font, fill=(0,0,0,220))
+            draw.text((x, y), line, font=body_font, fill="#d9f3eb")
+            y += int(38*scale)
+        visual_top = max(y + int(16 * scale), int(height * (0.47 if portrait else 0.49)))
         visual_bottom = int(height * (0.80 if portrait else 0.78))
         _draw_visual(draw, width, height, visual_top, visual_bottom, card, scale)
         if not portrait and card.footer:
