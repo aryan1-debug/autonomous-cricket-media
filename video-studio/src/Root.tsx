@@ -25,6 +25,16 @@ export const Root: React.FC = () => (
       defaultProps={{ title: "INDIAN CRICKET STORY", subtitle: "HAR BALL MEIN EK NAYI STORY" }}
     />
     <Composition
+      id="CricketShort"
+      component={CricketStory}
+      durationInFrames={5400}
+      fps={60}
+      width={1080}
+      height={1920}
+      defaultProps={{ title: "INDIAN CRICKET STORY", team: "India", opponent: "Opposition", runs: 450, wickets: 8, balls: 300, matchDate: "Historical record", format: "ODI", durationSeconds: 60 }}
+      calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, Math.ceil(Number(props.durationSeconds ?? 60) * 60)) })}
+    />
+    <Composition
       id="CricketStory"
       component={CricketStory}
       durationInFrames={3600}
