@@ -194,6 +194,8 @@ jobs:
           test -s output/short/thumbnail.jpg
           test -s output/short/subtitles.srt
           test -s output/short/metadata.json
+          test -s output/short/render-props.json
+          test -s output/short/remotion-short.mp4
           test -s output/short/review-package.zip
           test -n "$(find output/short/assets -type f -name '*.jpg' -print -quit)"
           grep -q "VISUAL ASSET CREDITS" output/short/sources.txt
@@ -277,6 +279,8 @@ jobs:
           test -s output/long/script.md
           test -s output/long/metadata.json
           test -s output/long/whisper-captions.srt
+          test -s output/long/render-props.json
+          test -s output/long/remotion-story.mp4
           python -c 'from pathlib import Path; s=Path("output/long/whisper-captions.srt").read_text(encoding="utf-8"); assert not any("\u0900" <= ch <= "\u097f" for ch in s), "Long captions are not Roman Hinglish"'
           test -s output/long/remotion-intro.mp4
           test -s output/long/hyperframes-outro.mp4
@@ -343,8 +347,12 @@ jobs:
             backend/output/short/voiceover.wav
             backend/output/short/voiceover.engine.txt
             backend/output/short/metadata.json
+            backend/output/short/render-props.json
+            backend/output/short/remotion-short.mp4
             backend/output/short/review-package.zip
             backend/output/long/cricket-long.mp4
+            backend/output/long/remotion-story.mp4
+            backend/output/long/render-props.json
             backend/output/long/remotion-story.mp4
             backend/output/long/render-props.json
             backend/output/long/thumbnail.jpg
