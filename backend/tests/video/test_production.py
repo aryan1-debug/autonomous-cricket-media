@@ -23,7 +23,8 @@ def test_package_opportunity_keeps_historical_sources_and_hook_cards():
     assert "२४०" in package.narration
     assert package.source_urls == ("https://cricsheet.org/",)
     assert len(package.cards) == 6
-    from cricket_media.video.editorial import HOOK_PATTERNS\n    assert package.cards[0].eyebrow in {item[0] for item in HOOK_PATTERNS}
+    from cricket_media.video.editorial import HOOK_PATTERNS
+    assert package.cards[0].eyebrow in {item[0] for item in HOOK_PATTERNS}
     assert package.cards[-1].eyebrow == "NEXT STORY MISS MAT KARNA"
 
 
