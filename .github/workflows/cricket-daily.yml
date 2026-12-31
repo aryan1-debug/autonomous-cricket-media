@@ -170,7 +170,7 @@ jobs:
           mkdir -p ../video-studio/public/short-assets
           cp output/short/assets/*.jpg ../video-studio/public/short-assets/
           npx --prefix ../video-studio remotion render ../video-studio/src/index.ts CricketShort \
-            output/short/remotion-short.mp4 --codec h264 --crf 18 \
+            output/short/remotion-short.mp4 --public-dir ../video-studio/public --codec h264 --crf 18 \
             --props=output/short/render-props.json
           ffmpeg -hide_banner -loglevel error -y -i output/short/remotion-short.mp4 \
             -i output/short/voiceover.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k \
@@ -229,9 +229,8 @@ jobs:
           GTTS_ENABLED: "true"
           NO_ESPEAK_FALLBACK: "true"
         run: |
-          # Keep the research-driven, scene-by-scene storyboard rendered by the
-          # Python/FFmpeg engine. Remotion and HyperFrames add the cinematic
-          # opening and closing in the dedicated finishing stage below.
+          # Build the verified research package and render its animated scene-by-scene
+          # visual story with Remotion in the dedicated finishing stage below.
           python -m cricket_media.research.cli make-long --date "$(TZ=Asia/Kolkata date +%F)" --output-dir output/long --voice hi
 
       - name: Create cinematic long-form motion graphics and edit pacing
@@ -243,7 +242,7 @@ jobs:
           mkdir -p video-studio/public/long-assets
           if compgen -G "backend/output/long/assets/*.jpg" > /dev/null; then cp backend/output/long/assets/*.jpg video-studio/public/long-assets/; fi
           npx --prefix video-studio remotion render video-studio/src/index.ts CricketStory \
-            backend/output/long/remotion-story.mp4 --codec h264 --crf 18 \
+            backend/output/long/remotion-story.mp4 --public-dir video-studio/public --codec h264 --crf 18 \
             --props=backend/output/long/render-props.json
           npx --prefix video-studio remotion render video-studio/src/index.ts LongIntro \
             backend/output/long/remotion-intro.mp4 --codec h264 \
