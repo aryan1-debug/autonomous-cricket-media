@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from cricket_media.video.render import VideoCard, render_thumbnail, render_video
+from cricket_media.video.media_assets import fetch_cricket_visuals
 from cricket_media.video.voice import synthesize_voiceover
 from cricket_media.video.editorial import build_skill_trace, humanize_copy
 
@@ -96,6 +97,7 @@ def produce_long_story(row: Any, output_dir: str | Path, *, voice: str = "hi") -
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
     package = build_long_story(row)
+    visual_assets = tuple(fetch_cricket_visuals(destination / "assets", topic=package.title))
     audio_path = synthesize_voiceover(package.narration, destination / "voiceover.wav", voice=voice, speed=142)
     with wave.open(str(audio_path), "rb") as audio:
         duration = audio.getnframes() / audio.getframerate()
@@ -131,7 +133,12 @@ def produce_long_story(row: Any, output_dir: str | Path, *, voice: str = "hi") -
             "matchDate": match_date,
             "format": format_name,
             "durationSeconds": round(duration, 2),
+            "images": [f"long-assets/{asset.path.name}" for asset in visual_assets],
         },
+        "visual_assets": [
+            {"title": asset.title, "license": asset.license_name, "artist": asset.artist, "url": asset.source_url}
+            for asset in visual_assets
+        ],
         "editorial_skill_trace": build_skill_trace(evidence_kind="historical", source_urls=package.source_urls, scene_types=tuple(card.visual_type for card in package.cards)),
     }
     metadata_path = destination / "metadata.json"
