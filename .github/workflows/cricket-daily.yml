@@ -255,7 +255,6 @@ jobs:
 
       - name: Validate animated long-form video
         id: long-qa
-        continue-on-error: true
         working-directory: backend
         shell: bash
         run: |
@@ -334,6 +333,8 @@ jobs:
             backend/output/short/metadata.json
             backend/output/short/review-package.zip
             backend/output/long/cricket-long.mp4
+            backend/output/long/remotion-story.mp4
+            backend/output/long/render-props.json
             backend/output/long/thumbnail.jpg
             backend/output/long/script.md
             backend/output/long/metadata.json
