@@ -29,7 +29,7 @@ export const CricketStory: React.FC<Props> = (props) => {
     <div style={{ marginTop:22, fontSize:height>width?26:30, color:accent, fontWeight:800, letterSpacing:4 }}>{sub}</div>
   </div>;
   return <AbsoluteFill style={{ background:bg, color:"#fff", fontFamily:"Arial, 'Noto Sans Devanagari', sans-serif", overflow:"hidden" }}>
-    <svg viewBox="0 0 1920 1080" style={{position:"absolute",width:"100%",height:"100%"}}>
+    <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" style={{position:"absolute",width:"100%",height:"100%"}}>
       <defs>
         <radialGradient id="halo"><stop offset="0" stopColor={accent} stopOpacity=".30"/><stop offset="1" stopColor={accent} stopOpacity="0"/></radialGradient>
         <linearGradient id="pitch"><stop offset="0" stopColor="#155b45"/><stop offset="1" stopColor="#2a9b69"/></linearGradient>
