@@ -41,6 +41,11 @@ def package_opportunity(row: Any) -> ShortPackage:
     evidence_kind = str(row["evidence_kind"])
     category = str(row["category"]).replace("_", " ")
     evidence_note = str(row["evidence_note"] or "").strip()
+    render_props: dict[str, Any] = {
+        "title": title, "team": "Cricket", "opponent": "Story",
+        "runs": 0, "wickets": 0, "balls": 0,
+        "matchDate": "Cricket archive", "format": category,
+    }
     entities = json.loads(row["entities_json"])
     source_urls = tuple(json.loads(row["source_urls_json"]))
 
@@ -67,6 +72,7 @@ def package_opportunity(row: Any) -> ShortPackage:
         try:
             score_components = json.loads(row["score_components_json"])
             wickets = int(score_components["wickets_lost"])
+            balls = int(score_components.get("balls_faced", 0))
         except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
             raise ValueError("Historical opportunity is missing its wickets evidence.") from exc
         format_label = {
@@ -77,6 +83,11 @@ def package_opportunity(row: Any) -> ShortPackage:
             "ODI": "ODI",
         }.get(match_type, match_type)
         title = f"{team} vs {opponent}: {runs} runs ka scoreboard shock!"
+        render_props = {
+            "title": title, "team": team, "opponent": opponent,
+            "runs": runs, "wickets": wickets, "balls": balls,
+            "matchDate": match_date, "format": format_label,
+        }
         spoken_team = _team_name_hindi(team)
         spoken_opponent = _team_name_hindi(opponent)
         spoken_runs = _devanagari_number(runs)
@@ -124,7 +135,7 @@ def package_opportunity(row: Any) -> ShortPackage:
         )
 
     trace = build_skill_trace(evidence_kind=evidence_kind, source_urls=source_urls, scene_types=tuple(card.visual_type for card in cards))
-    return ShortPackage(title, narration, cards, source_urls, evidence_kind)
+    return ShortPackage(title, narration, cards, source_urls, evidence_kind, render_props)
 
 
 def write_package_files(
@@ -188,6 +199,7 @@ def write_package_files(
         "category_id": "17",
         "privacy_status": "private",
         "evidence_kind": package.evidence_kind,
+        "render_props": {**package.render_props, "durationSeconds": round(subtitle_duration, 2)},
         "voiceover_engine": voice_engine,
         "source_urls": list(package.source_urls),
         "editorial_skill_trace": build_skill_trace(evidence_kind=package.evidence_kind, source_urls=package.source_urls, scene_types=tuple(card.visual_type for card in package.cards)),
@@ -197,11 +209,14 @@ def write_package_files(
         ],
     }
     metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    render_props_path = destination / "render-props.json"
+    render_props_path.write_text(json.dumps(metadata["render_props"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return {
         "script": script_path,
         "subtitles": subtitle_path,
         "sources": sources_path,
         "metadata": metadata_path,
+        "render_props": render_props_path,
         "voice_engine": engine_path,
     }
 
