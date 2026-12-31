@@ -164,14 +164,26 @@ jobs:
           NO_ESPEAK_FALLBACK: "true"
           REQUIRE_CRICKET_PHOTOS: "true"
         run: |
+          set -euo pipefail
           python -m cricket_media.research.cli make-short --date "$(TZ=Asia/Kolkata date +%F)" --index 0 --output-dir output/short --voice hi
-          # Keep the topic-specific Wikimedia visuals and animated scene transitions
-          # rendered by the Python/FFmpeg editor; do not replace them with a generic loop.
-          auto-editor output/short/cricket-short.mp4 \
+          test -s output/short/render-props.json
+          npx --prefix ../video-studio remotion render ../video-studio/src/index.ts CricketShort \
+            output/short/remotion-short.mp4 --codec h264 --crf 18 \
+            --props=output/short/render-props.json
+          ffmpeg -hide_banner -loglevel error -y -i output/short/remotion-short.mp4 \
+            -i output/short/voiceover.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k \
+            -shortest -movflags +faststart output/short/cricket-short-with-audio.mp4
+          auto-editor output/short/cricket-short-with-audio.mp4 \
             --edit audio:-45dB --margin 0.25sec,0.35sec \
             --output output/short/cricket-short-paced.mp4
           mv output/short/cricket-short-paced.mp4 output/short/cricket-short.mp4
-
+          ffmpeg -hide_banner -loglevel error -y -i output/short/cricket-short.mp4 \
+            -vn -ac 1 -ar 16000 -c:a pcm_s16le output/short/final-audio.wav
+          whisper-cli -m "$RUNNER_TEMP/whisper.cpp/models/ggml-base.bin" \
+            -f output/short/final-audio.wav -osrt -of output/short/captions
+          python -c "from cricket_media.video.production import romanize_srt_file; romanize_srt_file('output/short/captions.srt')"
+          mv output/short/captions.srt output/short/subtitles.srt
+          python -c "import wave; from cricket_media.video.render import burn_in_subtitles; w=wave.open('output/short/final-audio.wav'); d=w.getnframes()/w.getframerate(); w.close(); burn_in_subtitles('output/short/cricket-short.mp4','output/short/subtitles.srt',duration_seconds=d)"
       - name: Validate rendered video and attribution
         working-directory: backend
         shell: bash
