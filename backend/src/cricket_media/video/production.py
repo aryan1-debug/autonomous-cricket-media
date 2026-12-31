@@ -30,6 +30,7 @@ class ShortPackage:
     cards: tuple[VideoCard, ...]
     source_urls: tuple[str, ...]
     evidence_kind: str
+    render_props: dict[str, Any]
 
 
 def package_opportunity(row: Any) -> ShortPackage:
