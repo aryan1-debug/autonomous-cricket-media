@@ -8,6 +8,7 @@ from typing import Any
 
 from cricket_media.video.render import VideoCard, render_thumbnail, render_video
 from cricket_media.video.voice import synthesize_voiceover
+from cricket_media.video.editorial import build_skill_trace, humanize_copy
 
 
 @dataclass(frozen=True)
@@ -50,7 +51,7 @@ def build_long_story(row: Any) -> LongStoryPackage:
         raise ValueError("Long-form video requires at least one HTTPS evidence source.")
     format_name = {"T20": "टी-२०", "ODI": "वनडे", "TEST": "टेस्ट", "ODM": "वनडे", "MDM": "मल्टी-डे"}.get(match_type, match_type)
     overs_note = f"रिकॉर्ड में {balls} गेंदों का डेटा उपलब्ध है।" if balls else "इस रिकॉर्ड में गेंदों की पूरी संख्या उपलब्ध नहीं है।"
-    narration = (
+    narration = humanize_copy((
         f"एक स्कोरबोर्ड… और उसके पीछे छिपी एक पूरी क्रिकेट कहानी। "
         f"{match_date} के ऐतिहासिक रिकॉर्ड में {team} की एक पारी दर्ज है, "
         f"जिसमें टीम ने {runs} रन बनाए और {wickets} विकेट गंवाए। "
@@ -70,7 +71,7 @@ def build_long_story(row: Any) -> LongStoryPackage:
         f"यह {team} की {opponent} के खिलाफ दर्ज {format_name} पारी थी—{runs} रन, {wickets} विकेट। "
         ""
         f"अगर आपको क्रिकेट के पीछे छिपे ऐसे आंकड़े और उनकी असली कहानी पसंद है, तो चैनल को सब्सक्राइब कीजिए।"
-    )
+    ))
     cards = (
         VideoCard("CRICKET DOCUMENTARY", "एक स्कोर… एक कहानी", f"{team} बनाम {opponent}", "THE CRICKET ARCHIVE", "stadium"),
         VideoCard("THE SETTING", "मैच का संदर्भ", f"{match_date} • {format_name}", "SOURCE: CRICSHEET", "timeline"),
@@ -87,6 +88,7 @@ def build_long_story(row: Any) -> LongStoryPackage:
         VideoCard("YOUR TAKEAWAY", "NUMBERS TELL STORIES", "क्रिकेट को सिर्फ देखो नहीं, समझो भी", "FOLLOW FOR MORE", "timeline"),
         VideoCard("NEXT STORY", "क्रिकेट को डेटा से समझिए", "ऐसी और कहानियों के लिए जुड़े रहिए", "SUBSCRIBE", "stadium"),
     )
+    build_skill_trace(evidence_kind=evidence_kind, source_urls=source_urls, scene_types=tuple(card.visual_type for card in cards))
     return LongStoryPackage(
         title=f"{team} की {opponent} के खिलाफ {runs} रन की पारी | Cricket Story",
         narration=narration,
