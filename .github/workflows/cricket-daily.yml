@@ -200,7 +200,6 @@ jobs:
           echo "MP4 QA passed: ${video_size}, 60fps, AAC audio, ${duration}s, dataset attribution present."
 
       - name: Render animated Hindi long-form cricket story
-        continue-on-error: true
         working-directory: backend
         env:
           CRICKET_RESEARCH_DATABASE_PATH: data/research.sqlite3
@@ -220,14 +219,14 @@ jobs:
           python -m cricket_media.research.cli make-long --date "$(TZ=Asia/Kolkata date +%F)" --output-dir output/long --voice hi
 
       - name: Create cinematic long-form motion graphics and edit pacing
-        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p backend/output/long
-          auto-editor backend/output/long/cricket-long.mp4 \
-            --edit audio:-45dB --margin 0.25sec,0.35sec \
-            --output backend/output/long/cricket-long-paced.mp4
+          test -s backend/output/long/render-props.json
+          npx --prefix video-studio remotion render video-studio/src/index.ts CricketStory \
+            backend/output/long/remotion-story.mp4 --codec h264 --crf 18 \
+            --props=backend/output/long/render-props.json
           npx --prefix video-studio remotion render video-studio/src/index.ts LongIntro \
             backend/output/long/remotion-intro.mp4 --codec h264 \
             --props=backend/output/long/metadata.json
@@ -238,11 +237,12 @@ jobs:
           test -s backend/output/long/hyperframes-outro.mp4
           ffmpeg -hide_banner -loglevel error -y \
             -i backend/output/long/remotion-intro.mp4 \
-            -i backend/output/long/cricket-long-paced.mp4 \
+            -i backend/output/long/remotion-story.mp4 \
             -i backend/output/long/hyperframes-outro.mp4 \
-            -filter_complex "[0:v]setpts=PTS-STARTPTS,format=yuv420p[v0];[1:v]setpts=PTS-STARTPTS,format=yuv420p[v1];[2:v]setpts=PTS-STARTPTS,format=yuv420p[v2];[v0][v1][v2]concat=n=3:v=1:a=0[v];[1:a]adelay=5000|5000,apad=pad_dur=5[a]" \
+            -i backend/output/long/voiceover.wav \
+            -filter_complex "[0:v]setpts=PTS-STARTPTS,format=yuv420p[v0];[1:v]setpts=PTS-STARTPTS,format=yuv420p[v1];[2:v]setpts=PTS-STARTPTS,format=yuv420p[v2];[v0][v1][v2]concat=n=3:v=1:a=0[v];[3:a]adelay=5000|5000,apad[a]" \
             -map "[v]" -map "[a]" -c:v libx264 -preset medium -crf 19 -r 30 \
-            -c:a aac -b:a 192k -movflags +faststart \
+            -c:a aac -b:a 192k -shortest -movflags +faststart \
             backend/output/long/cricket-long-final.mp4
           mv backend/output/long/cricket-long-final.mp4 backend/output/long/cricket-long.mp4
           ffmpeg -hide_banner -loglevel error -y -i backend/output/long/cricket-long.mp4 \
