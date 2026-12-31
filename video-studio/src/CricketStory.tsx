@@ -1,9 +1,9 @@
 import React from "react";
-import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Img, staticFile, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 
 type Props = {
   title?: string; team?: string; opponent?: string; runs?: number; wickets?: number;
-  balls?: number; matchDate?: string; format?: string; durationSeconds?: number;
+  balls?: number; matchDate?: string; format?: string; durationSeconds?: number; images?: string[];
 };
 const clamp = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
 const safe = (value: unknown, fallback: string) => String(value ?? fallback);
@@ -13,7 +13,7 @@ export const CricketStory: React.FC<Props> = (props) => {
   const frame = useCurrentFrame();
   const { title = "CRICKET STORY", team = "India", opponent = "Opposition",
     runs = 0, wickets = 0, balls = 0, matchDate = "Historical record",
-    format = "Cricket", durationSeconds = 120 } = props;
+    format = "Cricket", durationSeconds = 120, images = [] } = props;
   const sceneDuration = Math.max(5, durationSeconds / 7);
   const scene = Math.min(6, Math.floor(frame / (fps * sceneDuration)));
   const local = (frame - scene * fps * sceneDuration) / fps;
@@ -22,6 +22,7 @@ export const CricketStory: React.FC<Props> = (props) => {
   const count = Math.round(runs * interpolate(local, [0.25, 2.4], [0, 1], clamp));
   const overs = balls > 0 ? (balls / 6).toFixed(1) : "N/A";
   const rate = balls > 0 ? (runs / (balls / 6)).toFixed(2) : "N/A";
+  const imagePath = images.length ? images[scene % images.length] : undefined;
   const bg = ["#071522", "#0a2330", "#11182b", "#071e25", "#161b2b", "#09251f", "#071522"][scene];
   const accent = ["#6ee7b7", "#f6bd60", "#f28482", "#84a9ff", "#d8a7ff", "#6ee7b7", "#f6bd60"][scene];
   const big = (value: string, sub: string) => <div style={{ textAlign:"center", transform:`translateY(${(1-pop)*38}px) scale(${.92+pop*.08})`, opacity:progress }}>
@@ -29,6 +30,7 @@ export const CricketStory: React.FC<Props> = (props) => {
     <div style={{ marginTop:22, fontSize:height>width?26:30, color:accent, fontWeight:800, letterSpacing:4 }}>{sub}</div>
   </div>;
   return <AbsoluteFill style={{ background:bg, color:"#fff", fontFamily:"Arial, 'Noto Sans Devanagari', sans-serif", overflow:"hidden" }}>
+    {imagePath ? <Img src={staticFile(imagePath)} style={{position:"absolute",width:"100%",height:"100%",objectFit:"cover",opacity:.28,filter:"saturate(1.25) contrast(1.08)"}} /> : null}
     <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" style={{position:"absolute",width:"100%",height:"100%"}}>
       <defs>
         <radialGradient id="halo"><stop offset="0" stopColor={accent} stopOpacity=".30"/><stop offset="1" stopColor={accent} stopOpacity="0"/></radialGradient>
