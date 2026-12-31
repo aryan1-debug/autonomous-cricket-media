@@ -57,7 +57,7 @@ def test_write_package_files_creates_script_subtitles_and_sources(tmp_path):
     package = package_opportunity(sample_row())
     paths = write_package_files(package, tmp_path)
 
-    assert set(paths) == {"script", "subtitles", "sources", "metadata", "voice_engine"}
+    assert set(paths) == {"script", "subtitles", "sources", "metadata", "render_props", "voice_engine"}
     assert paths["voice_engine"].is_file()
     assert "Voiceover" in paths["script"].read_text(encoding="utf-8")
     assert "-->" in paths["subtitles"].read_text(encoding="utf-8")
@@ -65,6 +65,11 @@ def test_write_package_files_creates_script_subtitles_and_sources(tmp_path):
     metadata = json.loads(paths["metadata"].read_text(encoding="utf-8"))
     assert metadata["privacy_status"] == "private"
     assert metadata["category_id"] == "17"
+    assert metadata["render_props"]["team"] == "India"
+    assert metadata["render_props"]["opponent"] == "Australia"
+    assert metadata["render_props"]["runs"] == 240
+    assert metadata["render_props"]["durationSeconds"] > 0
+    assert paths["render_props"].is_file()
     assert "https://cricsheet.org/" in metadata["description"]
 
 def test_historical_package_includes_required_cricsheet_attribution(tmp_path):
