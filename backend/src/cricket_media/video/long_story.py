@@ -125,7 +125,8 @@ def produce_long_story(row: Any, output_dir: str | Path, *, voice: str = "hi") -
         "privacy_status": "public",
         "evidence_kind": "historical",
         "source_urls": list(package.source_urls),
-        "visual_style": "Original vector-style animated scenes; no raw photos or stock footage.",\n        "editorial_skill_trace": build_skill_trace(evidence_kind="historical", source_urls=package.source_urls, scene_types=tuple(card.visual_type for card in package.cards)),
+        "visual_style": "Original vector-style animated scenes; no raw photos or stock footage.",
+        "editorial_skill_trace": build_skill_trace(evidence_kind="historical", source_urls=package.source_urls, scene_types=tuple(card.visual_type for card in package.cards)),
     }
     metadata_path = destination / "metadata.json"
     metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
