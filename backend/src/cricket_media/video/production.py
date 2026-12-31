@@ -13,6 +13,7 @@ from cricket_media.video.cinematic import finish_video
 from cricket_media.video.render import VideoCard, burn_in_subtitles, render_thumbnail, render_video
 from cricket_media.video.media_assets import VisualAsset, fetch_cricket_visuals
 from cricket_media.video.voice import synthesize_voiceover
+from cricket_media.video.editorial import build_hook, build_skill_trace, humanize_copy
 
 
 CRICSHEET_ATTRIBUTION = (
@@ -87,8 +88,9 @@ def package_opportunity(row: Any) -> ShortPackage:
             "ODI": "वनडे",
             "Test": "टेस्ट",
         }.get(format_label, format_label)
-        narration = (
-            f"एक सेकंड… {spoken_runs} रन! ये स्कोर बनाया {spoken_team} ने, "
+        hook = build_hook(title=title, team=team, opponent=opponent, runs=runs, wickets=wickets)
+        narration = humanize_copy(
+            f"{hook.eyebrow} {spoken_runs} रन! ये स्कोर बनाया {spoken_team} ने, "
             f"{spoken_opponent} के खिलाफ। और कहानी यहीं खत्म नहीं होती। "
             f"इस {spoken_format} पारी में टीम ने {spoken_runs} रन बनाए, "
             f"जबकि {spoken_wickets} विकेट गिरे। "
@@ -100,7 +102,7 @@ def package_opportunity(row: Any) -> ShortPackage:
         )
         score_label = f"{_devanagari_number(runs)}/{_devanagari_number(wickets)}"
         cards = (
-            VideoCard("RUKO… YE SCORE DEKHO!", f"{runs} RUNS!", f"{team} ne scoreboard hila diya", "WAIT FOR THE REVEAL", "scoreboard", str(runs)),
+            VideoCard(hook.eyebrow, hook.title, hook.body, hook.footer, "scoreboard", str(runs)),
             VideoCard("KAUN THA SAAMNE?", f"{team} vs {opponent}", "Is match-up mein bana ye bada score", f"{format_label.upper()} • {match_date}", "field"),
             VideoCard("SCOREBOARD SHOCK", f"{runs} RUNS", "Ek innings ka massive total", "THE BIG NUMBER", "scoreboard", str(runs)),
             VideoCard("LEKIN EK AUR TWIST…", f"{wickets} WICKETS DOWN", "Runs ke saath wickets bhi matter karte hain", "MATCH BREAKDOWN", "stadium", str(wickets)),
@@ -121,6 +123,7 @@ def package_opportunity(row: Any) -> ShortPackage:
             VideoCard("MORE CRICKET", "MORE THAN JUST SCORES", "Stories, stats aur smart analysis.", "FOLLOW FOR MORE", "timeline"),
         )
 
+    trace = build_skill_trace(evidence_kind=evidence_kind, source_urls=source_urls, scene_types=tuple(card.visual_type for card in cards))
     return ShortPackage(title, narration, cards, source_urls, evidence_kind)
 
 
@@ -187,6 +190,7 @@ def write_package_files(
         "evidence_kind": package.evidence_kind,
         "voiceover_engine": voice_engine,
         "source_urls": list(package.source_urls),
+        "editorial_skill_trace": build_skill_trace(evidence_kind=package.evidence_kind, source_urls=package.source_urls, scene_types=tuple(card.visual_type for card in package.cards)),
         "visual_assets": [
             {"title": asset.title, "license": asset.license_name, "artist": asset.artist, "url": asset.source_url}
             for asset in visual_assets
