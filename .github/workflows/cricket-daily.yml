@@ -165,13 +165,12 @@ jobs:
           REQUIRE_CRICKET_PHOTOS: "true"
         run: |
           python -m cricket_media.research.cli make-short --date "$(TZ=Asia/Kolkata date +%F)" --index 0 --output-dir output/short --voice hi
-          duration="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/short/voiceover.wav)"
-          frames="$(python -c 'import math,sys; print(math.ceil(float(sys.argv[1])*30))' "$duration")"
-          python -c 'import json,sys; m=json.load(open("output/short/metadata.json", encoding="utf-8")); json.dump({"title":m.get("title","INDIAN CRICKET STORY"),"subtitle":"HAR BALL MEIN EK NAYI STORY"},open(sys.argv[1],"w",encoding="utf-8"),ensure_ascii=False)' "$RUNNER_TEMP/short-animation-props.json"
-          npx --prefix ../video-studio remotion render ../video-studio/src/index.ts AnimatedShort "$RUNNER_TEMP/animated-short.mp4" --codec h264 --duration-in-frames "$frames" --props="$RUNNER_TEMP/short-animation-props.json"
-          ffmpeg -hide_banner -loglevel error -y -i "$RUNNER_TEMP/animated-short.mp4" -i output/short/voiceover.wav -map 0:v:0 -map 1:a:0 -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p -r 30 -c:a aac -b:a 160k -shortest output/short/animated-mux.mp4
-          mv output/short/animated-mux.mp4 output/short/cricket-short.mp4
-          python -c 'from cricket_media.video.render import burn_in_subtitles; import sys; burn_in_subtitles("output/short/cricket-short.mp4", "output/short/subtitles.srt", duration_seconds=float(sys.argv[1]))' "$duration"
+          # Keep the topic-specific Wikimedia visuals and animated scene transitions
+          # rendered by the Python/FFmpeg editor; do not replace them with a generic loop.
+          auto-editor output/short/cricket-short.mp4 \
+            --edit audio:-45dB --margin 0.25sec,0.35sec \
+            --output output/short/cricket-short-paced.mp4
+          mv output/short/cricket-short-paced.mp4 output/short/cricket-short.mp4
 
       - name: Validate rendered video and attribution
         working-directory: backend
@@ -306,7 +305,7 @@ jobs:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-          YOUTUBE_PRIVACY_STATUS: public
+          YOUTUBE_PRIVACY_STATUS: ${{ github.event_name == 'push' && 'unlisted' || 'public' }}
           YOUTUBE_OUTPUT_DIR: output/short
         run: python -m pip install --no-input -e '.[publish]' && python -m cricket_media.video.youtube_upload
 
