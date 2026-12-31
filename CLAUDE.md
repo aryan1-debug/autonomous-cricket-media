@@ -23,4 +23,4 @@ For a supplied reference video, also use `.claude/skills/cricket-reference-analy
 - Never claim an upload succeeded without a confirmed YouTube video URL in workflow output.
 - Before changing the workflow, inspect its existing steps and preserve unrelated features. Run relevant tests and inspect Actions results after changes.
 
-These skills guide Claude Code while editing the repository. They are not themselves executed by GitHub Actions; runtime behavior must be implemented and tested in the Python/Remotion workflow.
+The Markdown skill files guide Claude Code. The applicable editorial stages are also implemented in `backend/src/cricket_media/video/editorial.py` and called by the Short and long-form production paths. GitHub Actions executes those deterministic stages on every scheduled production run. Reference-video analysis is conditional on a reference being supplied. No external LLM is called by this zero-budget runtime.
