@@ -125,11 +125,24 @@ def produce_long_story(row: Any, output_dir: str | Path, *, voice: str = "hi") -
         "privacy_status": "public",
         "evidence_kind": "historical",
         "source_urls": list(package.source_urls),
-        "visual_style": "Original vector-style animated scenes; no raw photos or stock footage.",
+        "visual_style": "Remotion data-driven animated documentary with seven distinct chapters: animated score build, match-up, run-rate dial, wickets, field map and evidence close.",
+        "render_props": {
+            "title": package.title,
+            "team": team,
+            "opponent": opponent,
+            "runs": runs,
+            "wickets": wickets,
+            "balls": balls,
+            "matchDate": match_date,
+            "format": format_name,
+            "durationSeconds": round(duration, 2),
+        },
         "editorial_skill_trace": build_skill_trace(evidence_kind="historical", source_urls=package.source_urls, scene_types=tuple(card.visual_type for card in package.cards)),
     }
     metadata_path = destination / "metadata.json"
     metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    render_props_path = destination / "render-props.json"
+    render_props_path.write_text(json.dumps(metadata["render_props"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     script_path = destination / "script.md"
     script_path.write_text("# " + package.title + "\n\n" + package.narration + "\n\n## Sources\n" + "\n".join("- " + url for url in package.source_urls) + "\n", encoding="utf-8")
-    return {"video": video_path, "audio": audio_path, "thumbnail": thumbnail_path, "metadata": metadata_path, "script": script_path}
+    return {"video": video_path, "audio": audio_path, "thumbnail": thumbnail_path, "metadata": metadata_path, "render_props": render_props_path, "script": script_path}
