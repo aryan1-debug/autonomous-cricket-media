@@ -167,6 +167,8 @@ jobs:
           set -euo pipefail
           python -m cricket_media.research.cli make-short --date "$(TZ=Asia/Kolkata date +%F)" --index 0 --output-dir output/short --voice hi
           test -s output/short/render-props.json
+          mkdir -p ../video-studio/public/short-assets
+          cp output/short/assets/*.jpg ../video-studio/public/short-assets/
           npx --prefix ../video-studio remotion render ../video-studio/src/index.ts CricketShort \
             output/short/remotion-short.mp4 --codec h264 --crf 18 \
             --props=output/short/render-props.json
@@ -238,6 +240,8 @@ jobs:
           set -euo pipefail
           mkdir -p backend/output/long
           test -s backend/output/long/render-props.json
+          mkdir -p video-studio/public/long-assets
+          if compgen -G "backend/output/long/assets/*.jpg" > /dev/null; then cp backend/output/long/assets/*.jpg video-studio/public/long-assets/; fi
           npx --prefix video-studio remotion render video-studio/src/index.ts CricketStory \
             backend/output/long/remotion-story.mp4 --codec h264 --crf 18 \
             --props=backend/output/long/render-props.json
