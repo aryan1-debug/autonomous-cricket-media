@@ -200,7 +200,11 @@ def write_package_files(
         "category_id": "17",
         "privacy_status": "private",
         "evidence_kind": package.evidence_kind,
-        "render_props": {**package.render_props, "durationSeconds": round(subtitle_duration, 2)},
+        "render_props": {
+            **package.render_props,
+            "durationSeconds": round(subtitle_duration, 2),
+            "images": [f"short-assets/{asset.path.name}" for asset in visual_assets],
+        },
         "voiceover_engine": voice_engine,
         "source_urls": list(package.source_urls),
         "editorial_skill_trace": build_skill_trace(evidence_kind=package.evidence_kind, source_urls=package.source_urls, scene_types=tuple(card.visual_type for card in package.cards)),
