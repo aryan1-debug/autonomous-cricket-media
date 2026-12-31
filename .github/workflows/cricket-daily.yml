@@ -214,13 +214,10 @@ jobs:
           GTTS_ENABLED: "true"
           NO_ESPEAK_FALLBACK: "true"
         run: |
+          # Keep the research-driven, scene-by-scene storyboard rendered by the
+          # Python/FFmpeg engine. Remotion and HyperFrames add the cinematic
+          # opening and closing in the dedicated finishing stage below.
           python -m cricket_media.research.cli make-long --date "$(TZ=Asia/Kolkata date +%F)" --output-dir output/long --voice hi
-          duration="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/long/voiceover.wav)"
-          frames="$(python -c 'import math,sys; print(math.ceil(float(sys.argv[1])*30))' "$duration")"
-          python -c 'import json,sys; m=json.load(open("output/long/metadata.json", encoding="utf-8")); json.dump({"title":m.get("title","CRICKET KI KAHANI"),"subtitle":"NUMBERS • DRAMA • CRICKET"},open(sys.argv[1],"w",encoding="utf-8"),ensure_ascii=False)' "$RUNNER_TEMP/long-animation-props.json"
-          npx --prefix ../video-studio remotion render ../video-studio/src/index.ts AnimatedLong "$RUNNER_TEMP/animated-long.mp4" --codec h264 --duration-in-frames "$frames" --props="$RUNNER_TEMP/long-animation-props.json"
-          ffmpeg -hide_banner -loglevel error -y -i "$RUNNER_TEMP/animated-long.mp4" -i output/long/voiceover.wav -map 0:v:0 -map 1:a:0 -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -shortest output/long/animated-mux.mp4
-          mv output/long/animated-mux.mp4 output/long/cricket-long.mp4
 
       - name: Create cinematic long-form motion graphics and edit pacing
         continue-on-error: true
