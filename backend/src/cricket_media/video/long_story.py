@@ -18,6 +18,7 @@ class LongStoryPackage:
     narration: str
     cards: tuple[VideoCard, ...]
     source_urls: tuple[str, ...]
+    render_props: dict[str, Any]
 
 
 def build_long_story(row: Any) -> LongStoryPackage:
@@ -90,6 +91,7 @@ def build_long_story(row: Any) -> LongStoryPackage:
         narration=narration,
         cards=cards,
         source_urls=source_urls,
+        render_props={"title": f"{team} की {opponent} के खिलाफ {runs} रन की पारी | Cricket Story", "team": team, "opponent": opponent, "runs": runs, "wickets": wickets, "balls": balls, "matchDate": match_date, "format": format_name},
     )
 
 
@@ -123,18 +125,7 @@ def produce_long_story(row: Any, output_dir: str | Path, *, voice: str = "hi") -
         "evidence_kind": "historical",
         "source_urls": list(package.source_urls),
         "visual_style": "Remotion data-driven animated documentary with seven distinct chapters: animated score build, match-up, run-rate dial, wickets, field map and evidence close.",
-        "render_props": {
-            "title": package.title,
-            "team": team,
-            "opponent": opponent,
-            "runs": runs,
-            "wickets": wickets,
-            "balls": balls,
-            "matchDate": match_date,
-            "format": format_name,
-            "durationSeconds": round(duration, 2),
-            "images": [f"long-assets/{asset.path.name}" for asset in visual_assets],
-        },
+        "render_props": {**package.render_props, "durationSeconds": round(duration, 2), "images": [f"long-assets/{asset.path.name}" for asset in visual_assets]},
         "visual_assets": [
             {"title": asset.title, "license": asset.license_name, "artist": asset.artist, "url": asset.source_url}
             for asset in visual_assets
