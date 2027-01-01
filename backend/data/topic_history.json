@@ -11,5 +11,18 @@
     "used_on": "2026-12-30",
     "evidence_kind": "historical",
     "format": "long"
+  },
+  {
+    "fingerprint": "21c633dd8ebad1cc6ab217da14c59cf32009504fbb3f1530cc9bf9c614f39d35",
+    "title": "Historical Test innings: India scored 457 against South Africa",
+    "used_on": "2027-01-02",
+    "evidence_kind": "historical"
+  },
+  {
+    "fingerprint": "1533b9f6b67528358e3026e5fb3f8d0cc44309f50abe1e71d1fdd358ba15396d",
+    "title": "Historical MDM innings: Central Stags scored 523 against Otago Volts",
+    "used_on": "2027-01-02",
+    "evidence_kind": "historical",
+    "format": "long"
   }
 ]
