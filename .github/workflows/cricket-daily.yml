@@ -112,7 +112,7 @@ jobs:
         env:
           CRICKET_RESEARCH_DATABASE_PATH: data/research.sqlite3
           CRICKET_RSS_FEEDS_JSON: ${{ vars.CRICKET_RSS_FEEDS_JSON || '[]' }}
-        run: python -m cricket_media.research.cli run
+        run: python -m cricket_media.research.cli run --date "$(TZ=Asia/Kolkata date +%F)"
 
       - name: Install free local voice and font packages
         run: |
